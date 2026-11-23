@@ -78,6 +78,8 @@ export var LOG_FIX = {
   "mwaiwb4bn9cb": { food_id: "tesco-strawberry-granola-yogurt-pot", name: "Tesco 草莓燕麦希腊酸奶杯", protein: 6.7, fat: 16.0, carb: 22.3, ai: false,
     why: "11/10 草莓燕麦酸奶：热量本来就对，碳蛋脂按 Tesco 官网改，挂到食物库那一条上。" },
   "mwoz6oqzjdri": { protein: 3.2,
-    why: "11/20 芦笋西兰花：蛋白原来是 0，按标签热量倒推约 3.2 克。" }
+    why: "11/20 芦笋西兰花：蛋白原来是 0，按标签热量倒推约 3.2 克。" },
+  "mwt25xja9ob7": { name: "好欢螺 柳州螺蛳粉（袋装 400g）", grams: 400, portion: "整包 400g", kcal: 1036, protein: 19.7, fat: 60.5, carb: 103.6, ai: false,
+    why: "11/22 螺蛳粉：你说是好欢螺袋装。400 克一包，标签每 100 克 259 千卡，整包 1036 千卡；碳蛋脂按同款标签的比例。原来 AI 按一碗 450 克、每 100 克 85 千卡估成 383，少算 653。" }
 };
 export var LOG_FIX_FIELDS = ["kcal", "protein", "fat", "carb", "grams", "portion", "food_id", "name", "ai"];
