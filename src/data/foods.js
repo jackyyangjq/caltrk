@@ -163,7 +163,20 @@ export var FOOD_LIBRARY = [
     note: "扫码数据：每 100 克 367 千卡、蛋白 10.7、脂肪 5、碳水 66.3、纤维 7.1。你平时撒 8 到 16 克在酸奶上。" },
   { id: "tesco-free-range-eggs", name: "Tesco 放养鸡蛋", per_100g: { kcal: 143, protein: 12.6, fat: 9.5, carb: 0.7 },
     portions: [{ label: "1 个 50g", grams: 50 }, { label: "2 个 100g", grams: 100 }, { label: "3 个 150g", grams: 150 }], default_portion: "2 个 100g", confidence: "high",
-    note: "包装标签：每 100 克 143 千卡、蛋白 12.6、脂肪 9.5、碳水 0.7，和英国鸡蛋的常见标签一致。原个人条目默认「整包」，已改成按个数。" }
+    note: "包装标签：每 100 克 143 千卡、蛋白 12.6、脂肪 9.5、碳水 0.7，和英国鸡蛋的常见标签一致。原个人条目默认「整包」，已改成按个数。" },
+  /* 以下 3 条由 2026-11-23 周报从「我的食物」转正：11/9 起各用过 6 到 10 次，标签核过。原个人条目见 UF_SAME_AS。 */
+  { id: "tesco-finest-white-boule", name: "Tesco Finest 石烤白面包 Boule（400g）", per_100g: { kcal: 230, protein: 8.4, fat: 0.7, carb: 45.6 },
+    portions: [{ label: "薄片 40g", grams: 40 }, { label: "标签一片 80g", grams: 80 }, { label: "整个 400g", grams: 400 }], default_portion: "薄片 40g", confidence: "high",
+    barcodes: ["0289268002357"],
+    note: "Tesco 官网标签：每 100 克 230 千卡、蛋白 8.4、脂肪 0.7、碳水 45.6、纤维 3.9；标签一片 80 克 184 千卡。你平时切 30 到 45 克一片。" },
+  { id: "milbona-light-cheese", name: "Milbona Light 低脂奶酪（Lidl）", per_100g: { kcal: 140, protein: 12.0, fat: 7.5, carb: 6.0 },
+    portions: [{ label: "1 份 17g", grams: 17 }, { label: "2 份 34g", grams: 34 }], default_portion: "1 份 17g", confidence: "high",
+    barcodes: ["20206079"],
+    note: "扫码数据：每 100 克 140 千卡、蛋白 12、脂肪 7.5、碳水 6、纤维 0.5，算术对得上。" },
+  { id: "tesco-all-butter-scones", name: "Tesco 黄油司康（All Butter Scones）", per_100g: { kcal: 372, protein: 8.2, fat: 16.2, carb: 47.1 },
+    portions: [{ label: "1 个 70g", grams: 70 }, { label: "2 个 140g", grams: 140 }], default_portion: "1 个 70g", confidence: "high",
+    barcodes: ["5052003583214"],
+    note: "Tesco 官网标签：每 100 克 372 千卡、脂肪 16.2；每个 70 克 261 千卡。" }
 ];
 
 /* ── 个人食物的就地修正（2026-09-12 起没有「已停用」一栏了）──────
@@ -220,7 +233,14 @@ export var UF_SAME_AS = {
   "uf-mvvh084i": "uf-mvwjzk58",             /* 迷你芝士扭结酥建了两次，数值一样，留用得多的那条 */
   /* 2026-11-08 周报新增 */
   "uf-mvmdvne9": "ms-swiss-style-muesli",
-  "uf-mu865caf": "tesco-free-range-eggs"
+  "uf-mu865caf": "tesco-free-range-eggs",
+  /* 2026-11-23 周报新增 */
+  "uf-mweqq9ro": "tesco-finest-white-boule",
+  "uf-mvs2vgvc": "milbona-light-cheese",
+  "uf-mwaup75j": "tesco-all-butter-scones",
+  "uf-mwaiw97q": "tesco-strawberry-granola-yogurt-pot",  /* 拍照又入了一次，热量一样，碳蛋脂是估的，以库里那条为准 */
+  "uf-mvvgzile": "tesco-melon-kiwi-strawberry",           /* 四个数和库里那条一样 */
+  "uf-mwqr5v7a": "uf-mumxk7bc"                            /* 巴沙鱼柳第三次扫码，数值一样，留原来那条 */
 };
 export var UF_FIX = {
   "uf-mtizeexx": { name: "Grissini 意式细面包棒",
@@ -259,5 +279,14 @@ export var UF_FIX = {
     why: "2026-09-20 对着 Tesco 官网这款（2 Garlic and Herb Chicken Kievs 270g）核过：" +
          "每 100 克 281 千卡、脂肪 20.8、碳水 10.8、蛋白 11.2、纤维 1.8。" +
          "你原来扫到的 303 千卡和脂肪 27 都偏高——那个 27 其实是「每个 135 克」那一列的 28.2，" +
-         "不是每 100 克。蛋白和碳水当时没识别出来、存成了 0，害得 9/17 那天少算了 30 克蛋白。" }
+         "不是每 100 克。蛋白和碳水当时没识别出来、存成了 0，害得 9/17 那天少算了 30 克蛋白。" },
+  "uf-mwmqb3o7": { name: "Müller 樱桃果酱酸奶（Fruit Corner Red Cherry，136g）",
+    per_100g: { kcal: 110, protein: 4.3, fat: 3.9, carb: 13.8 },
+    why: "2026-11-23 对着 Müller 官网核过：每 100 克 110 千卡，一杯 136 克 150 千卡。扫码拿到的 81 是 Open Food Facts 上的错数，碳蛋脂加起来就有 108。" },
+  "uf-mwgut7n6": { name: "Sainsbury's Plant Pioneers 海鲜酱素鸭卷（204g）",
+    per_100g: { kcal: 187, protein: 8.8, fat: 3.3, carb: 29.5 },
+    portions: [{ label: "整包 204g", grams: 204 }], default_portion: "整包 204g",
+    why: "2026-11-23 核过：Open Food Facts 上是 2019 年的旧配方（235 千卡、蛋白 14）。现在的标签是每 100 克 187 千卡、蛋白 8.8、脂肪 3.3、碳水 29.5，整包 204 克 381 千卡。" },
+  "uf-mwoz6nu0": { per_100g: { kcal: 31, protein: 3.2, fat: 0.4, carb: 2.1 },
+    why: "2026-11-23：蛋白存成了 0（Open Food Facts 的错数）。按标签热量 31 倒推约 3.2 克，属于估算。" }
 };
