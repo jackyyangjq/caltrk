@@ -176,7 +176,11 @@ export var FOOD_LIBRARY = [
   { id: "tesco-all-butter-scones", name: "Tesco 黄油司康（All Butter Scones）", per_100g: { kcal: 372, protein: 8.2, fat: 16.2, carb: 47.1 },
     portions: [{ label: "1 个 70g", grams: 70 }, { label: "2 个 140g", grams: 140 }], default_portion: "1 个 70g", confidence: "high",
     barcodes: ["5052003583214"],
-    note: "Tesco 官网标签：每 100 克 372 千卡、脂肪 16.2；每个 70 克 261 千卡。" }
+    note: "Tesco 官网标签：每 100 克 372 千卡、脂肪 16.2；每个 70 克 261 千卡。" },
+  /* 2026-12-01 他报的自家菜，按食材逐项估算 */
+  { id: "home-tomato-beef-tofu-stew", name: "番茄牛肉末洋葱豆腐煲（自家做，整锅）", per_100g: { kcal: 92, protein: 10.0, fat: 4.4, carb: 3.3 },
+    portions: [{ label: "整锅 1535g", grams: 1535 }, { label: "半锅", grams: 768 }, { label: "三分之一锅", grams: 512 }, { label: "四分之一锅", grams: 384 }], default_portion: "半锅", confidence: "low",
+    note: "2026-12-01 按食材估算：Tesco 5% 牛肉末 500 克、北豆腐 250 克、白洋葱 2 个约 300 克、小青椒 2 个约 200 克、碎番茄罐头半罐 200 克、炒菜油两次共约 20 克，加生抽、老抽、蚝油、豆瓣酱、蒜蓉豆豉酱各一勺。整锅约 1410 千卡、蛋白 152、脂肪 67、碳水 51。按份数选；克数是按生料总重分的，用秤称熟菜会不准。油每多一勺多 88 千卡；如果用的是嫩豆腐，整锅少约 170 千卡。" }
 ];
 
 /* ── 个人食物的就地修正（2026-09-12 起没有「已停用」一栏了）──────
