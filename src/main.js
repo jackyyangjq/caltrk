@@ -3,7 +3,7 @@ import { GENERIC, loadGeneric } from "./generic.js";
 import { icon } from "./icons.js";
 import { MAX_G, MAX_NAME, todayStr } from "./lib/util.js";
 import { renameByAi, renameOpen, renameSave } from "./rename.js";
-import { MEAL_DRAFT, aiResume, aiSwitch, draftPortion, draftSave, draftUseFood, dropDrafts, mealConfirm, mealDel, mealPickPortion, mealRecalc, mealRename } from "./results.js";
+import { MEAL_DRAFT, aiResume, aiSwitch, draftDay, draftPortion, draftSave, draftUseFood, dropDrafts, mealConfirm, mealDel, mealPickPortion, mealRecalc, mealRename } from "./results.js";
 import { lookupBarcode, scanClose, scanLiveStart, scanManualGo, scanPhotoStart, scanSave, scanTorch, scanUseFood, scanWarnRefresh, setScanDraft } from "./scan.js";
 import { addEntry, aiEntryPer100, closeSheet, confirmGuess, deleteEntry, elSheet, guessAmount, openAiEntrySheet, openGuessSheet, openOrphanSheet, openPortionSheet, setGuessAmount, showUndoToast } from "./sheets.js";
 import { REVERT_MIN, setFlash, setViewDate, setViewDateRaw, syncTopbar, viewDate, viewingToday } from "./state.js";
@@ -214,6 +214,7 @@ document.addEventListener("click", function (ev) {
   else if (act === "ai-force") { closeSheet(); if (!aiReady()) aiNeedKey(); else if (!aiBusy && aiShot) { aiShot.rejected = true; aiRunPhotos(null); } }
   else if (act === "ai-switch") aiSwitch(b.getAttribute("data-kind"));
   else if (act === "ai-resume") aiResume();
+  else if (act === "draft-day") draftDay(b.getAttribute("data-date"));
   else if (act === "rename-open") renameOpen(foodId);
   else if (act === "rename-save") {
     renameSave(foodId, replaceId);

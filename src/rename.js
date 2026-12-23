@@ -3,7 +3,7 @@ import { SCHEMA_NAMES } from "./lib/claude.js";
 import { hasZh, tidyName } from "./lib/names.js";
 import { aiParseNames } from "./lib/parse.js";
 import { MAX_NAME } from "./lib/util.js";
-import { openPortionSheet, showInfoToast } from "./sheets.js";
+import { openPortionSheet, sheetTime, showInfoToast } from "./sheets.js";
 import { DB, allFoods, customName, foodById, rawName, setCustomNames } from "./store.js";
 
 /* ── 改名（v2.7）────────────────────────────────────────────
@@ -29,7 +29,7 @@ export function renameSave(foodId, replaceId) {
     if (v && v !== foodById(foodId).name) { m[foodId] = v; setCustomNames(m); }
     if (v || old) showInfoToast(v ? "名字已改" : "已恢复原来的名字");
   }
-  openPortionSheet(foodId, replaceId || null);
+  openPortionSheet(foodId, replaceId || null, 0, sheetTime());
 }
 
 /* 还带中文的名字：[{ key, name, kcal }]。食物在前，流水里没有对应食物的在后 */

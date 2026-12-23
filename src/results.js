@@ -40,6 +40,11 @@ export function pendingHtml() {
   return '<div class="pend"><button class="pend-go" data-act="ai-resume"><span class="k">还没存</span><span class="t">' + day + esc(nm) + '</span><span class="lnk">接着弄</span></button>' +
     '<button class="pend-x" data-act="ai-discard" aria-label="不要这个识别结果">✕</button></div>';
 }
+/* 改记到正在看的那天：钟点不变，只换日期 */
+export function draftDay(date) {
+  var d = FOOD_DRAFT || MEAL_DRAFT;
+  if (d && d.ts) { d.ts = date + d.ts.slice(10); aiResume(); }
+}
 export function aiResume() { if (FOOD_DRAFT) drawFoodDraft(); else if (MEAL_DRAFT) openMealSheet(MEAL_DRAFT); }
 
 /* 他改了名字，AI 给的中文名就不是这样东西的了：不拿它去匹配，也不存成别名 */
@@ -76,7 +81,7 @@ function drawFoodDraft() {
   var sug = suggestHtml(d.name, d.read, "draft-use-food");
   openSheet(
     '<div class="sheet-h">' + kindHead("package", d.shot) + '</div>' +
-    '<div class="sheet-b scrolly">' + tsNote(d.ts) +
+    '<div class="sheet-b scrolly">' + tsNote(d.ts, true) +
       '<input class="s-name" id="in-dname" value="' + esc(d.name) + '" placeholder="这是什么（英文名）" aria-label="名称" maxlength="' + MAX_NAME + '">' +
       '<div class="hint">每 100 g 的数，可以改：</div><div class="sgrid">' + grid + '</div>' +
       '<div id="draft-warn"></div>' +
@@ -254,7 +259,7 @@ export function openMealSheet(meal) {
   }).join("");
   openSheet(
     '<div class="sheet-h">' + (meal.src === "photo" ? kindHead("meal", meal.shot) : '<div class="nm">AI 估算，核对后再记</div>') + '</div>' +
-    '<div class="sheet-b scrolly">' + tsNote(meal.ts) +
+    '<div class="sheet-b scrolly">' + tsNote(meal.ts, true) +
       (meal.heard ? '<div class="note">听到的是：「' + esc(meal.heard) + '」</div>' : '') + rows +
       '<button class="btn solid" data-act="meal-confirm" id="meal-total">' + mealBtnText() + '</button>' +
       (meal.note ? '<div class="note">AI 备注：' + esc(meal.note) + '</div>' : '') +

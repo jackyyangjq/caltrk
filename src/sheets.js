@@ -15,13 +15,18 @@ export function vvFit() {
   elSheet.style.marginBottom = lift ? lift + "px" : "";
   /* 键盘占掉下半屏时面板在剩下的高度里滚动，输入框不会被顶出屏幕上方（v2.8） */
   elSheet.style.maxHeight = lift ? window.visualViewport.height + "px" : "";
+  var a = document.activeElement;
+  if (lift && a && elSheet.contains(a)) a.scrollIntoView({ block: "nearest" });   /* 面板变矮后，正在填的那格滚进视野 */
 }
 /* 这个面板里记的东西算在哪个时刻：AI 结果隔了一阵才存，要记回拍照那天（null = 现在） */
 var sheetTs = null;
-/* 不是记到「今天、也正是现在看着的这天」时，说清楚会记到哪天 */
-export function tsNote(ts) {
+export function sheetTime() { return sheetTs; }
+/* 不是记到「今天、也正是现在看着的这天」时，说清楚会记到哪天。
+   move：AI 结果面板用。翻到另一天再「接着弄」（零点过了补昨晚的宵夜），给一个改记到那天的链接 */
+export function tsNote(ts, move) {
   var d = ts ? ts.slice(0, 10) : null;
-  return d && (d !== todayStr() || d !== viewDate) ? '<div class="note ts-note">记到 <b>' + dayLabel(d) + " " + ts.slice(11, 16) + '</b>（拍照或描述的那时）</div>' : "";
+  return d && (d !== todayStr() || d !== viewDate) ? '<div class="note ts-note">记到 <b>' + dayLabel(d) + " " + ts.slice(11, 16) + '</b>（拍照或描述的那时）' +
+    (move && d !== viewDate ? ' <button class="lnk" data-act="draft-day" data-date="' + viewDate + '">改记到 ' + dayLabel(viewDate) + '</button>' : '') + '</div>' : "";
 }
 export function openSheet(html) {
   sheetTs = null;

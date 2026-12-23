@@ -135,6 +135,22 @@ const cases = {
     await p.act("back-today").catch(() => {}); await p.locator('.chip[data-act="quick-log"]').first().click();
     if ((await p.get(LOG)).pop().ts !== "2026-10-07T08:12") fail("quick record after a late save: " + (await p.get(LOG)).pop().ts);
   },
+  async "a result can be moved to the day being viewed"() {
+    const p = await open("move", { now: "2026-10-07T00:10:00", reply: s => /食物照片识别器/.test(s) ? MOCK.photo("package") : '{"found":false}' });
+    await p.shoot(); await p.waitForSelector('[data-act="draft-log"]'); await p.fill("#in-dgrams", "80"); await p.shut();
+    await p.locator('.wk-d[data-date="2026-10-06"]').click(); await p.act("ai-resume");
+    if (!/10\/07/.test(await p.txt(".ts-note")) || !/改记到 10\/06/.test(await p.txt('[data-act="draft-day"]'))) fail("no link to move the result");
+    await p.act("draft-day");
+    if (await p.inputValue("#in-dgrams") !== "80" || await p.locator('[data-act="draft-day"]').count()) fail("moving lost the grams or kept the link");
+    await p.act("draft-log");
+    const e = (await p.get(LOG)).pop();
+    if (e.ts !== "2026-10-06T00:10" || e.grams !== 80) fail("moved result: " + JSON.stringify(e));
+    // Renaming inside a sheet that belongs to another day keeps that day
+    await p.act("back-today"); await p.shoot(); await p.waitForSelector('[data-act="draft-use-food"]'); await p.shut();
+    await p.clock.setFixedTime(new Date("2026-10-08T07:00:00")); await p.act("ai-resume"); await p.act("draft-use-food");
+    await p.act("rename-open"); await p.fill("#in-rename", "My Yogurt"); await p.act("rename-save"); await p.act("pick-portion");
+    if ((await p.get(LOG)).pop().ts.slice(0, 10) !== "2026-10-07") fail("rename lost the day: " + (await p.get(LOG)).pop().ts);
+  },
   async "several photos with one known package"() {
     const p = await open("several", { foods: [food("uf-k", "Known Wrap", 230, { barcode: CODE })], reply: () => MOCK.photo("meal") });
     await p.shoot([ICON, png]); await p.waitForSelector('[data-act="ai-force"]');

@@ -411,7 +411,7 @@ export function aiRunPhotos(kind, cont) {
   var sys = kind === "package" ? AI_SYS_LABEL : kind === "meal" ? AI_SYS_MEAL : AI_SYS_PHOTO;
   var schema = kind === "package" ? SCHEMA_LABEL : kind === "meal" ? SCHEMA_MEAL : SCHEMA_PHOTO;
   var shot = aiShot;
-  function again() { showInfoToast("照片还在，不用重拍", { label: "再试一次", run: function () { if (!aiBusy) { aiShot = shot; aiRunPhotos(kind); } } }, 15000); }
+  function again() { showInfoToast("照片还在，不用重拍", { label: "再试一次", run: function () { if (!aiBusy && aiShot === shot) aiRunPhotos(kind); } }, 15000); }
   aiChat(sys, content, function (txt, res) {
     var r = aiParsePhoto(txt);
     if (r && kind && r.kind !== kind) r = null;
