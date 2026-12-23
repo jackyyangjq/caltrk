@@ -39,6 +39,16 @@ describe("gramsFor", () => {
     expect(gramsFor(food(["一份 80g", 80]), { n: 6, u: "颗" })).toBe(80);
     expect(gramsFor(food(["整个", 331], ["1 片", 55]), { n: 2, u: "块" })).toBe(662);   // 块 is not loose: no guess from slices
   });
+  it("two or three of something sold as one portion are counted; many small ones are one portion", () => {
+    const can = food(["1 罐", 330]), muffin = food(["一份（标签）", 72]), cake = food(["一份（标签）", 7]);
+    expect(gramsFor(can, { n: 2, u: "个" })).toBe(660);
+    expect(gramsFor(can, { n: 2 })).toBe(660);
+    expect(gramsFor(muffin, { n: 2 })).toBe(144);
+    expect(gramsFor(cake, { n: 5 })).toBe(35);
+    expect(gramsFor(food(["一份 80g", 80]), { n: 6 })).toBe(80);
+    expect(gramsFor(food(["一小把", 28]), { n: 20, u: "颗" })).toBe(28);
+    expect(gramsFor(food(["1 小块", 7], ["1 条", 45]), { n: 3, u: "颗" })).toBe(21);   // chocolate: a square, not a bar
+  });
   it("falls back to whole default portions", () => {
     expect(gramsFor(dumpling, {})).toBe(200);
     expect(gramsFor(rice, { n: 2, u: "碗" })).toBe(360);

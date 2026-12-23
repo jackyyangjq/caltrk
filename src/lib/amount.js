@@ -35,10 +35,11 @@ export function gramsFor(f, r) {
   }
   function piece(u) { return PIECE.test(u); }
   var hits = r.u ? find(function (u) { return u === r.u; }) : find(piece);
-  if (!hits.length && r.u && LOOSE.test(r.u)) hits = find(piece);
+  if (!hits.length && r.u && LOOSE.test(r.u) && !/小块/.test(dp.label || "")) hits = find(piece);   /* 默认就是「1 小块」的（巧克力），一颗就是它，不是一整条 */
   var h = hits.filter(function (x) { return x.n === r.n; })[0] || hits.filter(function (x) { return x.n === 1; })[0] || hits[0];
   if (h) return h.g * r.n / h.n;
-  /* 默认那一份是「一小把、一份、一盒」这种，不是一个：说几颗也只按一份算，不乘 */
-  if (r.n > 1 && (!r.u || PIECE.test(r.u)) && /[把份碗盘盒袋包罐]/.test(dp.label || "")) return dp.grams;
+  /* 默认那一份是「一小把、一份、一盒」这种，可能装着好几个：说几颗几粒、默认是一把的，或者数到 4 个以上，只按一份算。
+     两三个多半是真的两三份（两个可乐、2 english muffins）；一份不到 40 g 的本来就是一个，照乘 */
+  if (r.n > (/[把颗粒]/.test((r.u || "") + (dp.label || "")) ? 1 : dp.grams < 40 ? 99 : 4) && (!r.u || PIECE.test(r.u)) && /[把份碗盘盒袋包罐]/.test(dp.label || "")) return dp.grams;
   return dp.grams * Math.min(r.n, 10);
 }

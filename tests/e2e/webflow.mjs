@@ -132,7 +132,7 @@ const cases = {
   async "text split without AI: names, counts and exact matches"() {
     const p = await open("split", { foods: [food("uf-c", "Tzatziki Wrap", 224, { aka: "黄瓜酱鸡肉卷" })], reply: () => null });
     const total = async t => { await p.fill("#in-search", ""); await p.say(t); const n = Number((await p.txt("#meal-total")).match(/(\d+) kcal/)[1]); await p.shut(); return n; };
-    for (const [t, lo, hi] of [["三文鱼", 150, 450], ["五花肉", 200, 900], ["10个饺子", 200, 600], ["5个鸡块", 150, 350], ["10颗杏仁", 40, 120], ["半只北京烤鸭", 500, 1300], ["两个鸡蛋", 110, 200], ["黄瓜", 5, 60], ["grapes", 30, 160], ["200克鸡胸肉", 200, 400]]) {
+    for (const [t, lo, hi] of [["三文鱼", 150, 450], ["五花肉", 200, 900], ["10个饺子", 200, 600], ["5个鸡块", 150, 350], ["10颗杏仁", 40, 120], ["半只北京烤鸭", 500, 1300], ["两个可乐", 240, 320], ["3颗巧克力", 80, 150], ["两个鸡蛋", 110, 200], ["黄瓜", 5, 60], ["grapes", 30, 160], ["200克鸡胸肉", 200, 400]]) {
       const n = await total(t); if (n < lo || n > hi) fail("split: " + t + " → " + n + " kcal");
     }
   },

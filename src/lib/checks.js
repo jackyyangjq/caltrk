@@ -124,8 +124,9 @@ export function judgeWeb(per, w, o) {
     if (official) {
       if (o.crowd) return all("扫码查到的是网友录入的，和官网不一样");
       if (unread.indexOf("kcal") < 0 && o.pack_kcal > 0 && !packOk(per, o) && packOk(off, o)) return all("原来的数和整包热量对不上，官网的对得上");
-      /* 倍数正好是某一份的克数，才认定是标签读串了列。干的主食除外：干面 350、煮熟 150 也整齐地差一个倍数，碰上 250 g 的包装就分不清 */
-      var dry = r > 1 && per.carb >= 55 && per.protein + per.fat + per.carb <= 102;
+      /* 倍数正好是某一份的克数，才认定是标签读串了列。干的主食除外：干面 350、煮熟 150 也整齐地差一个倍数，碰上 250 g 的包装就分不清。
+         干主食 400 kcal 以内、和煮熟的差 2 倍以上；三明治、馕按整包读错的不算 */
+      var dry = r >= 1.8 && per.kcal <= 400 && per.carb >= 55 && per.protein + per.fat + per.carb <= 102;
       var sizes = [by, w.pack, w.pack / 2, o.pack_grams, o.pack_grams / 2].concat(o.grams || []);
       if (r && !dry && !unread.length && !packOk(per, o) && sizes.some(function (g) { return g > 0 && Math.abs(g - 100) > 8 && Math.abs(r * 100 / g - 1) <= 0.05; })) return all("原来的数像是「每份」那一列，不是每 100 克");
       if (fill.length && badRead(mix, x)) return all("读到的数和官网对不上");

@@ -83,6 +83,9 @@ describe("judgeWeb (check against the shop's own page)", () => {
     const pasta = per(350, 12, 2.2, 70), cooked = web(per(150, 5.1, 1, 30), { fiber: 0 });
     for (const o of [{}, { pack_grams: 500 }, { grams: [250] }]) expect(judgeWeb(pasta, { ...cooked, pack: 500 }, o)).toMatchObject({ state: "diff", fields: [], per: pasta });
     expect(judgeWeb(per(351, 8.5, 0.9, 77), web(per(140, 3.4, 0.4, 30.6), { fiber: 0, portion: 180 }), { pack_grams: 250 }).state).toBe("diff");
+    // carb-heavy packs that are not dry staples: the per-pack column is still recognised
+    expect(judgeWeb(per(454, 29.8, 9.9, 58.3), web(per(210, 13.8, 4.6, 27), { fiber: 0, pack: 216, portion: 216 }), { pack_grams: 216 })).toMatchObject({ state: "used", per: per(210, 13.8, 4.6, 27) });
+    expect(judgeWeb(per(351, 9.9, 7.4, 59.2), web(per(270, 7.6, 5.7, 45.5), { fiber: 0, portion: 130 }), {})).toMatchObject({ state: "used", per: per(270, 7.6, 5.7, 45.5) });
     const cereal = per(375, 11, 8, 60), serving = web(per(150, 4.4, 3.2, 24), { fiber: 0, portion: 40 });
     expect(judgeWeb(cereal, serving)).toMatchObject({ state: "diff", per: cereal });
     expect(judgeWeb(cereal, serving, { crowd: true })).toMatchObject({ state: "diff", per: cereal });
