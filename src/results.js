@@ -43,7 +43,11 @@ export function pendingHtml() {
 /* 改记到正在看的那天：钟点不变，只换日期 */
 export function draftDay(date) {
   var d = FOOD_DRAFT || MEAL_DRAFT;
-  if (d && d.ts) { d.ts = date + d.ts.slice(10); aiResume(); }
+  if (!d || !d.ts) return;
+  d.ts = date + d.ts.slice(10);
+  if (d.shot) d.shot.ts = d.ts;   /* 照片也跟着改：之后点「不对，这是…」重认，不退回原来那天 */
+  renderAiMod();                  /* 「还没存」那行的日期 */
+  aiResume();
 }
 export function aiResume() { if (FOOD_DRAFT) drawFoodDraft(); else if (MEAL_DRAFT) openMealSheet(MEAL_DRAFT); }
 

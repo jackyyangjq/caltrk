@@ -136,7 +136,7 @@ const cases = {
     if ((await p.get(LOG)).pop().ts !== "2026-10-07T08:12") fail("quick record after a late save: " + (await p.get(LOG)).pop().ts);
   },
   async "a result can be moved to the day being viewed"() {
-    const p = await open("move", { now: "2026-10-07T00:10:00", reply: s => /食物照片识别器/.test(s) ? MOCK.photo("package") : '{"found":false}' });
+    const p = await open("move", { now: "2026-10-07T00:10:00", reply: s => /食物照片识别器/.test(s) ? MOCK.photo("package") : /营养数据查找员/.test(s) ? '{"found":false}' : MOCK.meal });
     await p.shoot(); await p.waitForSelector('[data-act="draft-log"]'); await p.fill("#in-dgrams", "80"); await p.shut();
     await p.locator('.wk-d[data-date="2026-10-06"]').click(); await p.act("ai-resume");
     if (!/10\/07/.test(await p.txt(".ts-note")) || !/改记到 10\/06/.test(await p.txt('[data-act="draft-day"]'))) fail("no link to move the result");
@@ -145,8 +145,16 @@ const cases = {
     await p.act("draft-log");
     const e = (await p.get(LOG)).pop();
     if (e.ts !== "2026-10-06T00:10" || e.grams !== 80) fail("moved result: " + JSON.stringify(e));
+    // Moved, then recognised again as the other kind while viewing today: still the day he chose
+    await p.act("back-today"); await p.shoot(); await p.waitForSelector('[data-act="draft-log"]'); await p.shut();
+    await p.locator('.wk-d[data-date="2026-10-06"]').click(); await p.act("ai-resume"); await p.act("draft-day"); await p.shut();
+    if (!/10\/06/.test(await p.txt(".pend"))) fail("unsaved row keeps the old day");
+    await p.act("back-today"); await p.act("ai-resume"); await p.act("ai-switch"); await p.waitForSelector('[data-act="meal-confirm"]');
+    if (!/10\/06/.test(await p.txt(".ts-note"))) fail("switching the kind dropped the chosen day");
+    await p.act("meal-confirm");
+    if ((await p.get(LOG)).pop().ts !== "2026-10-06T00:10") fail("switched after moving: " + (await p.get(LOG)).pop().ts);
     // Renaming inside a sheet that belongs to another day keeps that day
-    await p.act("back-today"); await p.shoot(); await p.waitForSelector('[data-act="draft-use-food"]'); await p.shut();
+    await p.shoot(); await p.waitForSelector('[data-act="draft-use-food"]'); await p.shut();
     await p.clock.setFixedTime(new Date("2026-10-08T07:00:00")); await p.act("ai-resume"); await p.act("draft-use-food");
     await p.act("rename-open"); await p.fill("#in-rename", "My Yogurt"); await p.act("rename-save"); await p.act("pick-portion");
     if ((await p.get(LOG)).pop().ts.slice(0, 10) !== "2026-10-07") fail("rename lost the day: " + (await p.get(LOG)).pop().ts);
