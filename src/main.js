@@ -1,14 +1,15 @@
-import { MEAL_DRAFT, aiBusy, aiEstimateMealText, aiNeedKey, aiPhotoStart, aiReady, mealItemKcal, mealPickPortion, mealRecalc, openMealSheet, saveAiKey, setMealDraft, textFoodFor } from "./ai.js";
+import { aiBusy, aiEstimateMealText, aiNeedKey, aiPhotoStart, aiReady, aiRunPhotos, saveAiKey } from "./ai.js";
 import { GENERIC, loadGeneric } from "./generic.js";
-import { MAX_G, newId, todayStr } from "./lib/util.js";
+import { MAX_G, MAX_NAME, todayStr } from "./lib/util.js";
+import { MEAL_DRAFT, aiResume, aiSwitch, draftPortion, draftSave, draftUseFood, dropDrafts, mealConfirm, mealDel, mealPickPortion, mealRecalc } from "./results.js";
 import { lookupBarcode, scanClose, scanLiveStart, scanManualGo, scanPhotoStart, scanSave, scanTorch, scanUseFood, scanWarnRefresh, setScanDraft } from "./scan.js";
-import { addEntry, aiEntryPer100, buildEntry, closeSheet, confirmGuess, deleteEntry, elSheet, guessAmount, openAiEntrySheet, openGuessSheet, openOrphanSheet, openPortionSheet, setGuessAmount, showUndoToast, showUndoToastMulti } from "./sheets.js";
-import { REVERT_MIN, entryTs, setFlash, setViewDate, setViewDateRaw, syncTopbar, viewDate, viewingToday } from "./state.js";
+import { addEntry, aiEntryPer100, closeSheet, confirmGuess, deleteEntry, elSheet, guessAmount, openAiEntrySheet, openGuessSheet, openOrphanSheet, openPortionSheet, setGuessAmount, showUndoToast } from "./sheets.js";
+import { REVERT_MIN, setFlash, setViewDate, setViewDateRaw, syncTopbar, viewDate, viewingToday } from "./state.js";
 import { DB, K, UF_KEY, USER_FOODS, dayComplete, foodById, persist, reloadDB, setDayComplete, setUserFoods, storeBroken } from "./store.js";
 import { presetOf, setTrainingMin, toggleTraining, trainingKcal, trainingMin, trainingOfView } from "./training.js";
 import { doExport, importInput, renderExport } from "./views/export.js";
 import { renderLibrary } from "./views/library.js";
-import { dismissBanner, elSearch, histExpanded, initQuick, quickEdit, quickHas, quickSet, refreshQuickToggles, renderBanner, renderQuickBody, renderToday, renderTodayBottom, searchQuery, setHistExpanded, setQuickEdit } from "./views/today.js";
+import { dismissBanner, elSearch, histExpanded, initQuick, quickEdit, quickHas, quickSet, refreshQuickToggles, renderAiMod, renderBanner, renderQuickBody, renderToday, renderTodayBottom, searchQuery, setHistExpanded, setQuickEdit } from "./views/today.js";
 import { renderWeight, saveWeight, setWeightCtx, stepKg } from "./views/weight.js";
 import { setTrendRange } from "./views/weightChart.js";
 import { voiceCancel, voiceStart, voiceStop } from "./voice.js";
@@ -22,7 +23,9 @@ import { voiceCancel, voiceStart, voiceStop } from "./voice.js";
      store.js            localStorage 读写、食物查找
      state.js            正在看哪一天、刚记的那条（闪一下）
      sheets.js           底部弹出面板、撤销条、记录增删改
-     ai.js / scan.js     AI 识别（Claude API）、条形码
+     ai.js               AI 识别：提示词、发请求、「AI 记录」拍照流程（Claude API / ChatAnywhere）
+     results.js          AI 识别结果面板：核对、改、存、记
+     scan.js             条形码
      voice.js            语音记录（浏览器语音识别转文字，再交给 ai.js）
      training.js         今日训练
      views/*.js          四个页面
@@ -53,6 +56,7 @@ document.querySelector(".tabs").addEventListener("click", function (ev) {
 
 /* 快速连点保护：这些动作依赖面板还开着 */
 export var NEED_SHEET = { "pick-portion": 1, "pick-grams": 1, "confirm-grams": 1, "confirm-guess": 1, "delete-entry": 1, "pick-amount": 1, "meal-del": 1, "meal-confirm": 1, "meal-portion": 1, "ai-entry-save": 1,
+                   "ai-switch": 1, "ai-force": 1, "draft-portion": 1, "draft-log": 1, "draft-save": 1, "draft-use-food": 1,
                    "scan-save": 1, "scan-use-food": 1, "scan-ai-label": 1, "scan-manual-go": 1, "scan-retry": 1, "scan-guess": 1 };
 document.addEventListener("click", function (ev) {
   var b = ev.target.closest("[data-act]");
@@ -160,7 +164,7 @@ document.addEventListener("click", function (ev) {
     ae.protein = Math.round(per2.protein * g2 / 100 * 10) / 10;
     ae.fat = Math.round(per2.fat * g2 / 100 * 10) / 10;
     ae.carb = Math.round(per2.carb * g2 / 100 * 10) / 10;
-    if (nEl2 && nEl2.value.trim()) ae.name_raw = nEl2.value.trim().slice(0, 30);
+    if (nEl2 && nEl2.value.trim()) ae.name_raw = nEl2.value.trim().slice(0, MAX_NAME);
     setFlash(ae.id);
     persist(K.log, DB.log);
     closeSheet();
@@ -181,7 +185,7 @@ document.addEventListener("click", function (ev) {
     var bcA = sheetB.getAttribute("data-bc");
     setScanDraft(null);
     closeSheet();
-    if (!aiBusy) aiPhotoStart("label", bcA);
+    if (!aiBusy) aiPhotoStart({ kind: "package", barcode: bcA });
   }
   else if (act === "scan-guess") openGuessSheet("", null);
   /* 快速记录选谁（v2.4）：编辑模式开关、加入、移除，以及各处的「快速记录」开关 */
@@ -195,60 +199,21 @@ document.addEventListener("click", function (ev) {
   }
   else if (act === "quick-add") { elSearch.scrollIntoView({ block: "center" }); elSearch.focus(); }
   else if (act === "save-ai-key") saveAiKey();
-  else if (act === "ai-label-photo") { if (!aiReady()) aiNeedKey(); else if (!aiBusy) aiPhotoStart("label"); }
-  else if (act === "ai-meal-photo") { if (!aiReady()) aiNeedKey(); else if (!aiBusy) aiPhotoStart("meal"); }
-  else if (act === "ai-meal-text") {
-    var mtEl = document.getElementById("ai-meal-text");
-    if (!aiReady()) aiNeedKey();
-    else if (!aiBusy) aiEstimateMealText(mtEl ? mtEl.value.trim() : "");
-  }
+  else if (act === "ai-photo") { if (!aiReady()) aiNeedKey(); else if (!aiBusy) aiPhotoStart(); }
+  else if (act === "ai-text") { if (!aiReady()) aiNeedKey(); else if (!aiBusy) { elSearch.blur(); aiEstimateMealText(searchQuery.trim()); } }
+  else if (act === "ai-force") { closeSheet(); if (!aiReady()) aiNeedKey(); else if (!aiBusy) aiRunPhotos(null); }
+  else if (act === "ai-switch") aiSwitch(b.getAttribute("data-kind"));
+  else if (act === "ai-resume") aiResume();
+  else if (act === "ai-discard") { dropDrafts(); renderAiMod(); }
+  else if (act === "draft-portion") draftPortion(parseInt(b.getAttribute("data-i"), 10));
+  else if (act === "draft-log" || act === "draft-save") draftSave(act === "draft-log");
+  else if (act === "draft-use-food") draftUseFood(b.getAttribute("data-food"));
   else if (act === "ai-voice") { if (!aiReady()) aiNeedKey(); else if (!aiBusy) voiceStart(); }
   else if (act === "voice-stop") voiceStop();
   else if (act === "voice-cancel") voiceCancel();
   else if (act === "meal-portion") mealPickPortion(parseInt(b.getAttribute("data-i"), 10), parseFloat(b.getAttribute("data-g")));
-  else if (act === "meal-del") {
-    var mi = parseInt(b.getAttribute("data-i"), 10);
-    if (MEAL_DRAFT && MEAL_DRAFT.items[mi] != null) {
-      MEAL_DRAFT.items.splice(mi, 1);
-      if (MEAL_DRAFT.items.length) openMealSheet(MEAL_DRAFT);
-      else { setMealDraft(null); closeSheet(); }
-    }
-  }
-  else if (act === "meal-confirm") {
-    if (!MEAL_DRAFT) return;
-    var mItems = MEAL_DRAFT.items.filter(function (it) { return it.grams > 0 && it.name; });
-    if (!mItems.length) { setMealDraft(null); closeSheet(); return; }
-    var madeM = [], fromText = MEAL_DRAFT.src === "text", ufAdded = 0;
-    mItems.forEach(function (it) {
-      if (fromText) {
-        /* 文字估算：同名的食物库条目直接用它；没有就新建一条个人食物，以后可以直接点 */
-        var tf = textFoodFor(it, MEAL_DRAFT.note);
-        if (tf.created) ufAdded++;
-        var te = buildEntry(tf.food, Math.round(it.grams) + " g", Math.round(it.grams));
-        te.ai = true;
-        DB.log.push(te); madeM.push(te);
-        return;
-      }
-      var en = {
-        id: newId(), ts: entryTs(), food_id: null, name_raw: it.name,
-        portion: Math.round(it.grams) + " g", grams: Math.round(it.grams),
-        kcal: mealItemKcal(it),
-        protein: Math.round(it.per_100g.protein * it.grams / 100 * 10) / 10,
-        fat: Math.round(it.per_100g.fat * it.grams / 100 * 10) / 10,
-        carb: Math.round(it.per_100g.carb * it.grams / 100 * 10) / 10,
-        per_100g: it.per_100g,
-        confidence: "low", pending: false, ai: true
-      };
-      DB.log.push(en); madeM.push(en);
-    });
-    setFlash(madeM[madeM.length - 1].id);
-    persist(K.log, DB.log);
-    if (ufAdded) persist(UF_KEY, USER_FOODS);
-    setMealDraft(null);
-    closeSheet();
-    renderToday();
-    showUndoToastMulti(madeM, "AI 估算");
-  }
+  else if (act === "meal-del") mealDel(parseInt(b.getAttribute("data-i"), 10));
+  else if (act === "meal-confirm") mealConfirm();
   else if (act === "dismiss-banner") {
     ev.stopPropagation();
     dismissBanner(b.getAttribute("data-kind"));
@@ -286,7 +251,7 @@ document.addEventListener("input", function (ev) {
     scanWarnRefresh();
   } else if (t.hasAttribute("data-mname")) {
     var j = parseInt(t.getAttribute("data-mname"), 10);
-    if (MEAL_DRAFT && MEAL_DRAFT.items[j]) MEAL_DRAFT.items[j].name = t.value.slice(0, 30);
+    if (MEAL_DRAFT && MEAL_DRAFT.items[j]) MEAL_DRAFT.items[j].name = t.value.slice(0, MAX_NAME);
   }
 }, true);
 /* 训练时长滑杆：拖动中只更新文字（避免重建打断手势），松手才落盘重绘 */

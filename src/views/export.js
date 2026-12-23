@@ -4,7 +4,7 @@ import { BUILD } from "../build.js";
 import { mergeMissing } from "../lib/backup.js";
 import { esc, nowTs, todayStr } from "../lib/util.js";
 import { VIEWS, activeTab } from "../main.js";
-import { DB, K, UF_KEY, USER_FOODS, loadArr, persist, reloadDB, setUserFoods, storeBroken } from "../store.js";
+import { DB, K, SAFE_KEY, UF_KEY, USER_FOODS, loadArr, persist, reloadDB, setUserFoods, storeBroken } from "../store.js";
 import { daysSinceExport, renderBanner } from "./today.js";
 
 
@@ -37,7 +37,7 @@ export function renderExport() {
     '<div class="mod"><div class="mod-title">AI 识别（自带密钥）</div>' +
     (AI.oldKey && !aiReady() ? '<div class="warnbox">原来的 ChatAnywhere 密钥在换成 Claude 时被清掉了。要用 ChatAnywhere 就把密钥重新贴到下面 ChatAnywhere 那一栏（只填它的话「用哪家」会自动改成 ChatAnywhere）；' +
       '要用 Claude 就去 Claude Console（platform.claude.com）→ API keys 建一个密钥贴到 Claude 那一栏，再点「保存设置」。</div>'
-      : aiKeyNudge && !aiReady() ? '<div class="warnbox">先在下面粘贴' + (useCA() ? ' ChatAnywhere 密钥' : ' Anthropic API 密钥（sk-ant- 开头）') + '、点「保存设置」，再回「今日」页拍照或估算。</div>' : '') +
+      : aiKeyNudge && !aiReady() ? '<div class="warnbox">先在下面粘贴' + (useCA() ? ' ChatAnywhere 密钥' : ' Anthropic API 密钥（sk-ant- 开头）') + '、点「保存设置」，再回「今日」页用 AI 记录。</div>' : '') +
     '<div class="rowline"><span class="k">状态</span><span class="v">' + (!aiReady() ? "未设置"
       : useCA() ? "已启用 · ChatAnywhere · " + esc(caModel())
       : "已启用 · " + AI_MODEL_LABEL + (AI.model2 === AI_REVIEW_MODEL ? " ＋ " + AI_REVIEW_LABEL + " 复核" : "") +
@@ -49,7 +49,7 @@ export function renderExport() {
     '</select>' +
     '<div class="mod-title" style="padding:16px 0 0">Claude 官方 · 密钥' + (AI.key ? "已填" : "未填") + '</div>' +
     '<input id="ai-key-in" type="password" autocomplete="off" placeholder="粘贴 Anthropic 密钥（留空=不改；输「清除」=删掉）" ' + FIELD_ST + '>' +
-    '<div class="rowline" style="margin-top:10px"><span class="k">成分表复核（可选，只在用 Claude 时）</span></div>' +
+    '<div class="rowline" style="margin-top:10px"><span class="k">包装食品复核（可选，只在用 Claude 时）</span></div>' +
     '<select id="ai-model2-sel" ' + FIELD_ST + '>' +
       '<option value=""' + (AI.model2 === AI_REVIEW_MODEL ? "" : " selected") + '>不启用（默认）</option>' +
       '<option value="' + AI_REVIEW_MODEL + '"' + (AI.model2 === AI_REVIEW_MODEL ? " selected" : "") + '>' + AI_REVIEW_LABEL + ' 再读一遍</option>' +
@@ -61,9 +61,9 @@ export function renderExport() {
     '<button class="btn solid" data-act="save-ai-key" style="margin-top:10px">保存设置</button>' +
     '<div class="note">两个密钥都只存在这台手机的浏览器里：不进导出文件、不进代码仓库，页面从手机直连 Anthropic（api.anthropic.com）或 ChatAnywhere（api.chatanywhere.org）。' +
     '选「Claude 官方」时，Claude 报错（比如当月额度用完、到了花费上限）而 ChatAnywhere 密钥也填了，这一次会自动改用 ChatAnywhere 完成并提示你；额度长期用完的话直接选 ChatAnywhere，省掉每次先试 Claude。' +
-    '用 Claude 时一次识别约 1–3 美分，花了多少在 Claude Console 里看。开了复核后，成分表入库会让 ' + AI_REVIEW_LABEL + ' 把同样的照片再读一遍、读数不一致时提醒（每次多花约 3–6 美分）；走 ChatAnywhere 的那次不复核。' +
+    '用 Claude 时一次识别约 1–3 美分，花了多少在 Claude Console 里看。开了复核后，拍包装食品会让 ' + AI_REVIEW_LABEL + ' 把同样的照片再读一遍、读数不一致时提醒（每次多花约 3–6 美分）；走 ChatAnywhere 的那次不复核。' +
     '成分表没拍清时，会先按照片里的条形码查免费的 Open Food Facts，查不到再联网搜索同款的官方营养表（用 Claude 时用 Claude 的联网搜索，用 ChatAnywhere 时用它的搜索模型），把没看清的数字补上。' +
-    '另外每次入库都自动做免费的算术交叉验证（整包热量 vs 每100g×重量、热量 vs 碳蛋脂）。</div></div>' +
+    '另外每次识别都自动做免费的算术交叉验证（整包热量 vs 每100g×重量、热量 vs 碳蛋脂）。</div></div>' +
     '<div class="mod"><button class="btn solid" data-act="do-export">导出全部数据</button>' +
     '<div class="note">每周一次。文件会出现在「文件」App 的下载项里，' +
     '打开 OneDrive 把它移到 <b style="font-family:var(--f-num)">健康数据/calorie-tracker/exports/</b>。' +
@@ -161,6 +161,10 @@ export function doExport() {
     } catch (e) {}
   });
   if (Object.keys(baks).length) payload.corrupt_backups = baks;
+  /* 升到 v2.6 之前的原样数据（store.js 的 SAFE_KEY）：带出一次就清掉 */
+  var safe = null;
+  try { safe = localStorage.getItem(SAFE_KEY); } catch (e) {}
+  if (safe && safe !== "done") payload.before_v26 = safe;
   var name = "热量日志-" + todayStr() + ".json";
   var url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 1)], { type: "application/json" }));
   var a = document.createElement("a");
@@ -170,5 +174,6 @@ export function doExport() {
   /* 仅记「导出确认」；文件是否真到了 OneDrive 由电脑侧核对（设计 §4.7） */
   DB.settings.last_export_confirm = nowTs();
   persist(K.settings, DB.settings);
+  if (payload.before_v26) { try { localStorage.setItem(SAFE_KEY, "done"); } catch (e) {} }
   renderExport();
 }

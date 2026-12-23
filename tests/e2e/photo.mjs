@@ -22,7 +22,7 @@ page.on("dialog", d => { dialogs.push(d.message()); d.accept(); });
 await page.clock.setFixedTime(new Date(NOW));
 await page.route("https://api.anthropic.com/**", async route => {
   requests.push(route.request().postDataJSON());
-  await route.fulfill({ json: claudeReply(MOCK.meal) });
+  await route.fulfill({ json: claudeReply(MOCK.photo("meal")) });
 });
 await page.route("https://world.openfoodfacts.org/**", r => r.fulfill({ status: 404, json: { status: 0 } }));
 await page.goto(url + "apple-touch-icon.png");
@@ -52,7 +52,7 @@ if (await toast() !== "没选到照片") fail("no hint on empty change");
 
 // 2. Every picked photo unreadable (0-byte iCloud placeholder, junk) → one clear message + help, no API call
 dialogs.length = 0; requests.length = 0;
-await pick("ai-meal-photo", [EMPTY, JUNK]);
+await pick("ai-photo", [EMPTY, JUNK]);
 if (!dialogs.some(d => /一张都没读出来/.test(d)) || requests.length) fail("all-unreadable: " + dialogs.join(" | ") + " requests=" + requests.length);
 if (!/Unable to Load Photos/.test(await page.locator("#sheet").textContent())) fail("help sheet not opened after all-unreadable");
 await page.locator('[data-act="close-sheet"]').click();
@@ -60,7 +60,7 @@ await page.waitForTimeout(400);
 
 // 3. Some readable → carry on with those, say how many were skipped
 dialogs.length = 0; requests.length = 0;
-await pick("ai-meal-photo", [ICON, EMPTY]);
+await pick("ai-photo", [ICON, EMPTY]);
 await page.waitForSelector('[data-act="meal-confirm"]', { timeout: 15000 }).catch(() => fail("partial: no meal sheet; dialogs " + dialogs.join(" | ")));
 const imgs = requests[0] ? requests[0].messages[0].content.filter(b => b.type === "image").length : 0;
 if (imgs !== 1) fail("partial: expected 1 image sent, got " + imgs);
@@ -68,10 +68,11 @@ if (!/2 张里有 1 张没读出来/.test(await toast())) fail("partial: no skip
 console.log("label/meal photo: cancel hint, help sheet, all-unreadable and partial cases ok");
 await page.mouse.click(200, 20); await page.waitForTimeout(350);
 
-// 4. Barcode photo input: cancel → hint; empty file → fail sheet that mentions iCloud
+// 4. Barcode photo input (reached from the live scanner's "use a photo" button): cancel → hint; empty file → fail sheet that mentions iCloud
 await page.evaluate(() => document.getElementById("scan-photo-in").dispatchEvent(new Event("cancel")));
 if (await toast() !== "没选到照片") fail("no hint on scan cancel");
-await pick("scan-photo", [EMPTY]);
+await page.locator('[data-act="scan-live"]').click();
+await pick("scan-to-photo", [EMPTY]);
 if (!/iCloud/.test(await page.locator("#sheet").textContent())) fail("scan empty file message");
 console.log("barcode photo: cancel hint and empty file ok");
 

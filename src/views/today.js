@@ -1,10 +1,12 @@
-import { AI, aiBusy, aiReady } from "../ai.js";
+import { AI, aiBusy, aiBusyMsg, aiReady } from "../ai.js";
 import { BUILD } from "../build.js";
 import { FOOD_LIBRARY, UF_SAME_AS } from "../data/foods.js";
 import { GENERIC, eatenGeneric, searchGeneric } from "../generic.js";
+import { icon } from "../icons.js";
 import { QUICK_N, autoCount, autoPool, dropQuick, isPinned, normQuick, pinQuick } from "../lib/quick.js";
 import { addedCmpOf, agoLabelAt, rankChips, recentCmpOf, usageStatsOf } from "../lib/ranking.js";
 import { MEAL_ORDER, dateShift, dayLabel, dayTotals, esc, kcalOf, mealOf, nowTs, todayStr, weekdayOf } from "../lib/util.js";
+import { pendingHtml } from "../results.js";
 import { entriesOfView, flashId, setFlash, syncTopbar, viewDate, viewingToday } from "../state.js";
 import { DB, K, allFoods, dayComplete, entriesOn, foodById, lastGramsOf, persist, storeBroken } from "../store.js";
 import { TRAINING_PRESETS, trainingKcal, trainingMin, trainingOfView, trainingOn } from "../training.js";
@@ -197,36 +199,32 @@ export function renderTodayTop() {
   h += renderWeekMod(todayStr());
   el.innerHTML = h;
 }
+/* AI 记录 / 扫条形码两个键；说话、识别中、没存完的结果也显示在这里（v2.6 起和搜索框、快速记录在同一张卡里） */
 export function renderAiMod() {
-  var el = document.getElementById("ai-mod");
-  var h = '<div class="mod"><div class="mod-title">AI 记录</div>';
+  var el = document.getElementById("ai-mod"), h;
+  document.getElementById("btn-mic").disabled = !!(voiceSt || aiBusy);
   if (voiceSt) {
     var heard = voiceSt.final + voiceSt.interim;
-    h += '<div class="voice-row"><span class="rec-dot"></span><span class="k">' + (voiceSt.t0 ? "在听" : "正在打开麦克风…") + '</span>' +
+    h = '<div class="voice-row"><span class="rec-dot"></span><span class="k">' + (voiceSt.t0 ? "在听" : "正在打开麦克风…") + '</span>' +
       '<span class="t" id="voice-t">0 秒 / ' + VOICE_MAX_S + '</span></div>' +
       '<div class="note" id="voice-heard">' + (heard ? esc(heard) : "…") + '</div>' +
       '<div class="ai-btns"><button class="btn solid" data-act="voice-stop">说完了</button>' +
       '<button class="btn plain" data-act="voice-cancel">取消</button></div>' +
-      '<div class="hint">说吃了什么、大概多少，比如「一碗牛肉面，加了个卤蛋，还有半罐可乐」。浏览器的语音识别先把话转成文字，再交给 AI 估算。</div>';
-  } else if (aiReady() && aiBusy) {
-    h += '<div class="ai-btns"><button class="btn" disabled>识别中…</button></div>' +
-      '<div class="hint">AI 正在分析，一般半分钟内；没读全要上网查时会久一些。</div>';
+      '<div class="hint">说吃了什么、大概多少，比如「一碗牛肉面，加了个卤蛋，还有半罐可乐」。浏览器先把话转成文字，再交给 AI 估算。</div>';
+  } else if (aiBusy) {
+    h = '<div class="ai-btns"><button class="btn" disabled>识别中…</button></div><div class="hint">' + esc(aiBusyMsg) + '</div>';
   } else {
     /* 没填密钥也照样显示按钮（点了带去填密钥）：2026-09-28 换网址后密钥没了，按钮整个藏起来，他以为功能被删了 */
-    h += '<div class="ai-btns">' +
-      '<button class="btn solid" data-act="ai-meal-photo">🍽 拍这一餐</button>' +
-      '<button class="btn" data-act="ai-label-photo">📷 拍成分表入库</button></div>' +
-      '<div class="ai-text-row">' +
-      '<button class="btn mic" data-act="ai-voice" aria-label="说一说这一餐">🎤</button>' +
-      '<input id="ai-meal-text" type="text" placeholder="或文字描述这一餐…">' +
-      '<button class="btn" data-act="ai-meal-text">估算</button></div>' +
+    h = pendingHtml() + '<div class="ai-btns">' +
+      '<button class="btn solid" data-act="ai-photo">' + icon("camera") + ' AI 记录</button>' +
+      '<button class="btn" data-act="scan-live">' + icon("barcode") + ' 扫条形码</button></div>' +
       (aiReady()
-        ? '<div class="hint">可多选照片（正面＋成分表算同一个）；选好照片才调用 AI；估算先确认再记录。🎤 是说一段话来估算；文字和语音估算的每样东西确认后会存进「我的食物」，下次直接点。</div>'
+        ? '<div class="hint">一餐、包装、成分表都用「AI 记录」拍，可以多选；先给你核对，确认了才记。</div>'
         : AI.oldKey
-          ? '<div class="hint" style="color:var(--over)">原来的 ChatAnywhere 密钥之前被清掉了。点上面任一按钮会带你去「导出」页填密钥（Claude 或 ChatAnywhere 都行）。</div>'
-          : '<div class="hint" style="color:var(--over)">还没填 AI 密钥（换了网址或清过浏览器数据后要重新填）。点上面任一按钮会带你去「导出」页填。</div>');
+          ? '<div class="hint" style="color:var(--over)">原来的 ChatAnywhere 密钥之前被清掉了。点「AI 记录」会带你去「导出」页填密钥（Claude 或 ChatAnywhere 都行）。</div>'
+          : '<div class="hint" style="color:var(--over)">还没填 AI 密钥（换了网址或清过浏览器数据后要重新填）。点「AI 记录」会带你去「导出」页填。</div>');
   }
-  el.innerHTML = h + '</div>';
+  el.innerHTML = h;
 }
 export var CHIP_LAST_MIN_KCAL = 25;
 /* 快速记录这一块（没在搜索时）：他加的在前，淡色的是自动补的；编辑模式下食物按钮不能记录（防误点），
@@ -283,17 +281,21 @@ export function renderQuickBody() {
   if (searchQuery) {
     var q = searchQuery.toLowerCase();
     var u = usageStats();
-    var hits = allFoods().filter(function (f) { return f.name.toLowerCase().indexOf(q) >= 0 || f.id.indexOf(q) >= 0; });
+    var hits = allFoods().filter(function (f) { return (f.name + "|" + (f.aka || "")).toLowerCase().indexOf(q) >= 0 || f.id.indexOf(q) >= 0; });
     hits.sort(recentCmp(u));   /* 最近吃过的排最上面 */
     var gen = searchGeneric(searchQuery, 12, u);
     h += '<div class="results">';
     /* 输入的是一串 8–14 位数字：多半是手抄的条形码 */
     var qDigits = searchQuery.replace(/\s/g, "");
-    if (/^\d{8,14}$/.test(qDigits)) h += '<button class="r-guess" data-act="scan-code" data-code="' + qDigits + '">▥ 按条形码 ' + qDigits + ' 查询</button>';
+    if (/^\d{8,14}$/.test(qDigits)) h += '<button class="r-guess" data-act="scan-code" data-code="' + qDigits + '">' + icon("barcode") + ' 按条形码 ' + qDigits + ' 查询</button>';
+    /* 搜索框也是描述框（v2.6）：没有存过的就让 AI 估；一样都没搜到时这个键放最上面 */
+    var isCode = /^\d{8,14}$/.test(qDigits), none = !hits.length && !gen.length;
+    var aiRow = isCode ? "" : '<button class="' + (none ? "btn solid" : "r-guess") + '" data-act="ai-text">' + icon("spark") + ' 让 AI 估算「' + esc(searchQuery.trim()) + '」</button>';
+    if (none) h += aiRow;
     hits.forEach(function (f) { h += foodRow(f); });
     if (gen.length) h += '<div class="mod-title r-sec">通用食物库 · USDA 平均值</div>' + gen.map(foodRow).join("");
     if (!hits.length && !gen.length) h += '<div class="r-none">食物库里没有「' + esc(searchQuery) + '」。</div>';
-    h += '<button class="r-guess" data-act="open-guess">＋ 先记一条估计（' + esc(searchQuery) + '）</button></div>';
+    h += (none ? "" : aiRow) + '<button class="r-guess" data-act="open-guess">＋ 先记一条估计（' + esc(searchQuery) + '）</button></div>';
   } else {
     h += quickChipsHtml();
   }
@@ -456,3 +458,6 @@ elSearch.addEventListener("input", function () {
   renderQuickBody();
 });
 elClear.addEventListener("click", function () { clearSearch(); renderQuickBody(); });
+/* 键盘上的「搜索」键：收起键盘看结果（不直接调用 AI，要花钱的事由他自己点） */
+elSearch.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && !ev.isComposing) elSearch.blur(); });
+document.getElementById("btn-mic").innerHTML = icon("mic");

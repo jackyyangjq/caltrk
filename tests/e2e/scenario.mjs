@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { NOW, buildFixture, claudeReply, INIT_SCRIPT, MOCK } from "./fixture.mjs";
+import { NOW, buildFixture, claudeReply, INIT_SCRIPT, MOCK, mockFor } from "./fixture.mjs";
 
 const ICON = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../apple-touch-icon.png");
 
@@ -11,14 +11,14 @@ export async function runScenario(browser, baseUrl) {
   const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 400, height: 860 } });
   const page = await ctx.newPage();
   const snaps = [], dialogs = [], errors = [];
+  let photoKind = "meal";
   page.on("dialog", d => { dialogs.push(d.type() + ": " + d.message()); d.accept(); });
   page.on("pageerror", e => errors.push(e.message));
   await page.clock.setFixedTime(new Date(NOW));
   await page.addInitScript(INIT_SCRIPT);
   await page.route("https://api.anthropic.com/**", async route => {
     const sys = route.request().postDataJSON().system;
-    const content = /营养数据查找员/.test(sys) ? MOCK.web : /营养标签识别器/.test(sys) ? MOCK.label : MOCK.meal;
-    await route.fulfill({ json: claudeReply(content) });
+    await route.fulfill({ json: claudeReply(mockFor(sys, photoKind)) });
   });
   await page.route("https://world.openfoodfacts.org/**", async route => {
     if (route.request().url().includes("5057753936686")) await route.fulfill({ json: MOCK.off });
@@ -97,20 +97,26 @@ export async function runScenario(browser, baseUrl) {
   await page.mouse.click(200, 20); await page.waitForTimeout(350);
   await click('[data-act="back-today"]'); await snap("back-today");
 
-  // AI: text estimate
-  await typeIn("#ai-meal-text", "番茄炒蛋盖饭"); await click('[data-act="ai-meal-text"]'); await page.waitForTimeout(400); await snap("ai-text-sheet");
+  // AI: text estimate (typed in the search box)
+  await typeIn("#in-search", "番茄炒蛋盖饭"); await snap("ai-text-typed");
+  await click('[data-act="ai-text"]'); await page.waitForTimeout(400); await snap("ai-text-sheet");
   await page.locator('[data-mg="0"]').fill("250"); await snap("ai-text-grams");
   await click('[data-act="meal-portion"][data-i="1"][data-g="250"]'); await snap("ai-text-portion");
-  await page.locator('[data-mname="1"]').fill("白米饭"); await click('[data-act="meal-confirm"]'); await snap("ai-text-confirm");
-  // AI: meal photo
-  let fc = page.waitForEvent("filechooser"); await click('[data-act="ai-meal-photo"]');
-  await (await fc).setFiles([ICON]); await page.waitForTimeout(600); await snap("ai-photo-sheet");
+  await page.locator('[data-mname="1"]').fill("Plain Rice"); await click('[data-act="meal-confirm"]'); await snap("ai-text-confirm");
+  // AI: one photo key → recognised as a meal; closed by accident → resumed from the "not saved" row
+  let fc = page.waitForEvent("filechooser"); await click('[data-act="ai-photo"]');
+  await (await fc).setFiles([ICON]); await page.waitForSelector('[data-act="meal-confirm"]'); await snap("ai-photo-sheet");
+  await page.mouse.click(200, 20); await page.waitForTimeout(350); await snap("ai-photo-closed");
+  await click('[data-act="ai-resume"]'); await snap("ai-photo-resumed");
   await click('[data-act="meal-del"][data-i="1"]'); await snap("ai-photo-del");
   await click('[data-act="meal-confirm"]'); await snap("ai-photo-confirm");
-  // AI: label photo -> web fill -> portion sheet
-  fc = page.waitForEvent("filechooser"); await click('[data-act="ai-label-photo"]');
-  await (await fc).setFiles([ICON, ICON]); await page.waitForTimeout(800); await snap("ai-label");
-  await click('[data-act="pick-portion"]'); await snap("ai-label-logged");
+  // AI: same key → recognised as a packaged food → web fill → result panel → log it
+  photoKind = "package";
+  fc = page.waitForEvent("filechooser"); await click('[data-act="ai-photo"]');
+  await (await fc).setFiles([ICON, ICON]); await page.waitForSelector('[data-act="draft-log"]'); await snap("ai-package");
+  await click('[data-act="draft-portion"][data-i="0"]'); await snap("ai-package-portion");
+  await page.locator("#in-dgrams").fill("180"); await snap("ai-package-grams");
+  await click('[data-act="draft-log"]'); await snap("ai-package-logged");
 
   // Barcode via search digits -> OFF hit -> edit -> save
   await typeIn("#in-search", "5057753936686"); await snap("search-digits");

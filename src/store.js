@@ -37,6 +37,20 @@ export function loadObj(key) {
   storeBroken = true;
   return {};
 }
+/* v2.6 改动大，第一次打开新版时把手机里的数据原样另存一份（只增键），随下一次导出带出，导出后换成 "done"。
+   必须排在 reloadDB 前面：那里面的流水更正会写存储。存不下就算了，不影响使用 */
+export var SAFE_KEY = "caltrk7f3a.before26.v1";
+(function () {
+  try {
+    if (localStorage.getItem(SAFE_KEY) != null) return;
+    var copy = {}, n = 0;
+    [K.log, K.weight, K.days, K.settings, K.training, "caltrk7f3a.userfoods.v1"].forEach(function (k) {
+      var raw = localStorage.getItem(k);
+      if (raw != null) { copy[k] = raw; n++; }
+    });
+    localStorage.setItem(SAFE_KEY, n ? JSON.stringify(copy) : "done");
+  } catch (e) {}
+})();
 export var DB = {};
 export function reloadDB() {
   DB.log = loadArr(K.log);
@@ -70,7 +84,8 @@ export var USER_FOODS = loadArr(UF_KEY);
 export function ufView(f) {
   var fx = UF_FIX[f.id], o = {
     id: f.id, name: f.name, per_100g: f.per_100g, portions: f.portions,
-    default_portion: f.default_portion, confidence: f.confidence, note: f.note, added: f.added
+    default_portion: f.default_portion, confidence: f.confidence, note: f.note, added: f.added,
+    aka: f.aka   /* 别名（中文名），只用来搜索 */
   };
   if (fx) {
     for (var k in fx) if (fx.hasOwnProperty(k) && k !== "why") o[k] = fx[k];

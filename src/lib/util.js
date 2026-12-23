@@ -21,6 +21,7 @@ export function dayLabel(date) { return date.slice(5).replace("-", "/") + " " + 
 
 export function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 export var MAX_G = 5000, MAX_KCAL = 5000;
+export var MAX_NAME = 60;   /* 食物名最长多少个字符（v2.6 从 30/40 放宽：英文名长，切断了认不出） */
 
 export function normName(x) { return String(x || "").replace(/\s+/g, "").toLowerCase(); }
 

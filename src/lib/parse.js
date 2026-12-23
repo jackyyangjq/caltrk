@@ -1,5 +1,5 @@
 import { atwaterWarn } from "./checks.js";
-import { MAX_G } from "./util.js";
+import { MAX_G, MAX_NAME } from "./util.js";
 
 export function webParse(txt) {
   var s = String(txt).replace(/```json|```/g, "");
@@ -12,15 +12,33 @@ export function webParse(txt) {
   if (per.kcal == null || per.protein == null || per.fat == null || per.carb == null) return null;
   per.kcal = Math.round(per.kcal);
   return { per_100g: per, fiber: num(o.per_100g.fiber, 100) || 0,
-           src: (String(o.matched_name || "").slice(0, 40) + " " + String(o.source || "").slice(0, 80)).trim() };
+           src: (String(o.matched_name || "").slice(0, MAX_NAME) + " " + String(o.source || "").slice(0, 80)).trim() };
 }
 
-export function aiParseFood(txt) {
+/* 从回复里抠出 JSON 对象（ChatAnywhere 没有结构化输出，可能带代码块标记或前后多几个字）；已经是对象的原样用 */
+function jsonIn(txt) {
+  if (txt && typeof txt === "object") return txt;
   var s = String(txt).replace(/```json|```/g, "").trim();
   var a = s.indexOf("{"), b = s.lastIndexOf("}");
   if (a < 0 || b <= a) return null;
-  var o;
-  try { o = JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+  try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+}
+function cleanStr(x, n) { return String(x == null ? "" : x).replace(/\s+/g, " ").trim().slice(0, n); }
+
+/* 「AI 记录」的回复：{ kind: "package", food } 或 { kind: "meal", meal }；读不懂给 null。
+   kind 和内容对不上时（没有结构化输出的那家偶尔会这样），以读得出来的那一半为准 */
+export function aiParsePhoto(txt) {
+  var o = jsonIn(txt);
+  if (!o) return null;
+  var isMeal = String(o.kind || "").toLowerCase() === "meal";
+  var food = o.package ? aiParseFood(o.package) : (o.per_100g ? aiParseFood(o) : null);
+  var meal = Array.isArray(o.items) && o.items.length ? aiParseMeal(o) : null;
+  if (isMeal ? meal : !food && meal) return { kind: "meal", meal: meal };
+  return food ? { kind: "package", food: food } : null;
+}
+
+export function aiParseFood(txt) {
+  var o = jsonIn(txt);
   if (!o || typeof o.name !== "string" || !o.per_100g) return null;
   function num(x, lo, hi) { x = Number(x); return (isFinite(x) && x >= lo && x <= hi) ? Math.round(x * 10) / 10 : null; }
   var kcal = num(o.per_100g.kcal, 0, 900), pr = num(o.per_100g.protein, 0, 100),
@@ -32,7 +50,7 @@ export function aiParseFood(txt) {
   if (!ports.length) ports = [{ label: "100 g", grams: 100 }];
   var dp = ports.some(function (x) { return x.label === o.default_portion; }) ? o.default_portion : ports[0].label;
   function optNum(x, lo, hi) { x = Number(x); return (isFinite(x) && x >= lo && x <= hi) ? x : null; }
-  return { name: o.name.slice(0, 30), per_100g: { kcal: Math.round(kcal), protein: pr, fat: ft, carb: cb },
+  return { name: cleanStr(o.name, MAX_NAME), zh: cleanStr(o.zh, MAX_NAME), per_100g: { kcal: Math.round(kcal), protein: pr, fat: ft, carb: cb },
            portions: ports, default_portion: dp, note: String(o.note || "").slice(0, 120),
            pack_grams: optNum(o.pack_grams, 1, 5000), pack_kcal: optNum(o.pack_kcal, 1, 10000),
            unread: ["kcal", "protein", "fat", "carb"].filter(function (k) { return !(o.read && o.read[k] === true); }),
@@ -42,11 +60,7 @@ export function aiParseFood(txt) {
 
 /* 一餐估算：解析 → 确认面板（可改名字/克数）→ 确认后写入流水 */
 export function aiParseMeal(txt) {
-  var s = String(txt).replace(/```json|```/g, "").trim();
-  var a = s.indexOf("{"), b = s.lastIndexOf("}");
-  if (a < 0 || b <= a) return null;
-  var o;
-  try { o = JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+  var o = jsonIn(txt);
   if (!o || !Array.isArray(o.items)) return null;
   function num(x, lo, hi) { x = Number(x); return (isFinite(x) && x >= lo && x <= hi) ? x : null; }
   var items = [];
@@ -57,7 +71,7 @@ export function aiParseMeal(txt) {
     var kcal = num(it.per_100g.kcal, 0, 900);
     if (g == null || kcal == null) continue;
     function m(x) { var v = num(x, 0, 100); return v == null ? 0 : Math.round(v * 10) / 10; }
-    var item = { name: it.name.slice(0, 30), grams: Math.round(g),
+    var item = { name: cleanStr(it.name, MAX_NAME), zh: cleanStr(it.zh, MAX_NAME), grams: Math.round(g),
       per_100g: { kcal: Math.round(kcal), protein: m(it.per_100g.protein), fat: m(it.per_100g.fat), carb: m(it.per_100g.carb) } };
     /* 份量档位（v2.2）：去重、按克数排，最多 4 个 */
     var seen = {};
@@ -99,7 +113,7 @@ export function offName(p, code) {
   var brand = String(p.brands || "").split(",")[0].trim();
   var nm = String(p.product_name_en || p.product_name || p.generic_name || "").trim();
   if (brand && nm.toLowerCase().indexOf(brand.toLowerCase()) < 0) nm = brand + " " + nm;
-  return (nm || "条形码 " + code).replace(/\s+/g, " ").slice(0, 40);
+  return (nm || "条形码 " + code).replace(/\s+/g, " ").slice(0, MAX_NAME);
 }
 /* Open Food Facts 的一条商品 → 本页的食物格式；没有热量就当查不到 */
 export function offToSpec(p, code) {
@@ -124,12 +138,4 @@ export function offToSpec(p, code) {
   var dp = ports[0].label;
   if (!(sq > 0) && !(pq > 0 && pq <= 500)) dp = "100 " + u;
   return { code: code, name: offName(p, code), per_100g: per, extra: extra, portions: ports, default_portion: dp, ml: ml };
-}
-
-/* 库里可能已有同一样东西（名字里的英文词对得上），给他一键改用库里那条 */
-export function scanTokens(s) {
-  var stop = { and: 1, with: 1, the: 1, for: 1, from: 1, pack: 1, free: 1 };
-  var out = {};
-  (String(s).toLowerCase().match(/[a-z]{3,}/g) || []).forEach(function (w) { w = w.replace(/s$/, ""); if (!stop[w]) out[w] = 1; });
-  return Object.keys(out);
 }

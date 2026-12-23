@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
-import { SCHEMA_LABEL, SCHEMA_MEAL, aiErrText, imageBlock, replyText } from "../../src/lib/claude.js";
-import { aiParseFood, aiParseMeal } from "../../src/lib/parse.js";
+import { SCHEMA_LABEL, SCHEMA_MEAL, SCHEMA_PHOTO, aiErrText, imageBlock, replyText } from "../../src/lib/claude.js";
+import { aiParseFood, aiParseMeal, aiParsePhoto } from "../../src/lib/parse.js";
 
 // Every object node must list all its properties as required and set additionalProperties: false,
 // and must not use keywords structured outputs rejects (numeric / string-length constraints).
@@ -25,17 +25,36 @@ describe("structured output schemas", () => {
   it("only use what output_config.format accepts", () => {
     expect(walk(SCHEMA_LABEL, "label", [])).toEqual([]);
     expect(walk(SCHEMA_MEAL, "meal", [])).toEqual([]);
+    expect(walk(SCHEMA_PHOTO, "photo", [])).toEqual([]);
+    expect(Object.keys(SCHEMA_PHOTO.properties)[0]).toBe("kind");   // decided first, then filled in
   });
   it("describe objects the existing parsers accept", () => {
-    const label = { name: "Tesco 希腊酸奶", per_100g: { kcal: 120, protein: 5, fat: 9.6, carb: 3.9 },
+    const label = { name: "Tesco Greek Yogurt", zh: "Tesco 希腊酸奶", per_100g: { kcal: 120, protein: 5, fat: 9.6, carb: 3.9 },
       portions: [{ label: "一份", grams: 150 }], default_portion: "一份", pack_grams: null, pack_kcal: null, note: "实读",
       read: { kcal: true, protein: true, fat: true, carb: true }, search: "Tesco Greek Yogurt", barcode: null };
     expect(Object.keys(label).sort()).toEqual([...SCHEMA_LABEL.required].sort());
     expect(aiParseFood(JSON.stringify(label)).unread).toEqual([]);
-    const meal = { items: [{ name: "米饭", grams: 180, per_100g: { kcal: 116, protein: 2.6, fat: 0.3, carb: 25.9 },
+    const meal = { items: [{ name: "Rice (Cooked)", zh: "米饭", grams: 180, per_100g: { kcal: 116, protein: 2.6, fat: 0.3, carb: 25.9 },
       portions: [{ label: "中碗", grams: 180 }] }], note: "" };
     expect(Object.keys(meal).sort()).toEqual([...SCHEMA_MEAL.required].sort());
     expect(aiParseMeal(JSON.stringify(meal)).items[0].grams).toBe(180);
+  });
+});
+
+describe("aiParsePhoto", () => {
+  const pack = { name: "Tesco Greek Yogurt", zh: "", per_100g: { kcal: 120, protein: 5, fat: 9.6, carb: 3.9 }, portions: [], default_portion: "",
+    pack_grams: null, pack_kcal: null, note: "", read: { kcal: true, protein: true, fat: true, carb: true }, search: "", barcode: null };
+  const items = [{ name: "Rice (Cooked)", zh: "米饭", grams: 180, per_100g: { kcal: 116, protein: 2.6, fat: 0.3, carb: 25.9 }, portions: [] }];
+  it("routes by kind", () => {
+    expect(aiParsePhoto(JSON.stringify({ kind: "package", package: pack, items: [], note: "" }))).toMatchObject({ kind: "package", food: { name: "Tesco Greek Yogurt" } });
+    expect(aiParsePhoto(JSON.stringify({ kind: "Meal", package: null, items, note: "" }))).toMatchObject({ kind: "meal", meal: { items: [{ name: "Rice (Cooked)", zh: "米饭" }] } });
+  });
+  it("falls back to whichever half can be read, and accepts the single-kind replies used after switching", () => {
+    expect(aiParsePhoto({ kind: "package", package: null, items, note: "" }).kind).toBe("meal");
+    expect(aiParsePhoto({ kind: "meal", package: pack, items: [], note: "" }).kind).toBe("package");
+    expect(aiParsePhoto("```json\n" + JSON.stringify(pack) + "\n```").kind).toBe("package");
+    expect(aiParsePhoto({ items, note: "" }).kind).toBe("meal");
+    expect(aiParsePhoto("sorry")).toBeNull();
   });
 });
 

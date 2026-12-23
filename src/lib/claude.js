@@ -12,15 +12,21 @@ var NUM = { type: "number" }, STR = { type: "string" }, BOOL = { type: "boolean"
 var NUM_OR_NULL = { anyOf: [NUM, { type: "null" }] }, STR_OR_NULL = { anyOf: [STR, { type: "null" }] };
 var PER100 = obj({ kcal: NUM, protein: NUM, fat: NUM, carb: NUM });
 var PORTIONS = { type: "array", items: obj({ label: STR, grams: NUM }) };
+/* name 是英文名，zh 是对应的中文名（只用来搜索） */
 export var SCHEMA_LABEL = obj({
-  name: STR, per_100g: PER100, portions: PORTIONS, default_portion: STR,
+  name: STR, zh: STR, per_100g: PER100, portions: PORTIONS, default_portion: STR,
   pack_grams: NUM_OR_NULL, pack_kcal: NUM_OR_NULL, note: STR,
   read: obj({ kcal: BOOL, protein: BOOL, fat: BOOL, carb: BOOL }),
   search: STR, barcode: STR_OR_NULL
 });
-export var SCHEMA_MEAL = obj({
-  items: { type: "array", items: obj({ name: STR, grams: NUM, per_100g: PER100, portions: PORTIONS }) },
-  note: STR
+var MEAL_ITEMS = { type: "array", items: obj({ name: STR, zh: STR, grams: NUM, per_100g: PER100, portions: PORTIONS }) };
+export var SCHEMA_MEAL = obj({ items: MEAL_ITEMS, note: STR });
+/* 「AI 记录」一个键（v2.6）：先判断是一种包装食品还是一餐，再填对应的那一半，另一半是 null / 空数组。
+   kind 放第一个：模型按这里的顺序写，先定类型再写内容 */
+export var SCHEMA_PHOTO = obj({
+  kind: { type: "string", enum: ["package", "meal"] },
+  package: { anyOf: [SCHEMA_LABEL, { type: "null" }] },
+  items: MEAL_ITEMS, note: STR
 });
 
 /* 照片（canvas 导出的 data:image/jpeg;base64,…）→ Claude 的 image 内容块 */

@@ -1,11 +1,12 @@
 import { compareSpecs, validateFoodSpec, webCheck } from "./lib/checks.js";
 import { CA_BASE, CA_DEFAULT_MODEL, CA_SEARCH_MODEL, caBody, caHttpError, caReplyText } from "./lib/chatanywhere.js";
-import { SCHEMA_LABEL, SCHEMA_MEAL, aiErrText, imageBlock, replyText } from "./lib/claude.js";
-import { OFF_FIELDS, aiParseFood, aiParseMeal, offToSpec, webParse } from "./lib/parse.js";
-import { MAX_G, esc, normName, todayStr } from "./lib/util.js";
+import { SCHEMA_LABEL, SCHEMA_MEAL, SCHEMA_PHOTO, aiErrText, imageBlock, replyText } from "./lib/claude.js";
+import { OFF_FIELDS, aiParseFood, aiParseMeal, aiParsePhoto, gtinValid, offToSpec, webParse } from "./lib/parse.js";
 import { switchTab } from "./main.js";
-import { openPickerHelpSheet, openPortionSheet, openSheet, showInfoToast, showPickerHelp } from "./sheets.js";
-import { UF_KEY, USER_FOODS, allFoods, loadObj, persist, ufView } from "./store.js";
+import { openFoodDraft, openMealSheet } from "./results.js";
+import { barcodeLocal, decodeStill, loadZX } from "./scan.js";
+import { openPickerHelpSheet, openPortionSheet, showInfoToast, showPickerHelp } from "./sheets.js";
+import { loadObj, persist } from "./store.js";
 import { renderExport } from "./views/export.js";
 import { renderAiMod } from "./views/today.js";
 
@@ -77,25 +78,39 @@ export function saveAiKey() {
   persist(AI_CFG_STORE, AI);
   renderExport();
 }
-export var AI_SYS_LABEL = "你是营养标签识别器。只输出一个 JSON 对象，不要任何其他文字。格式：" +
-  '{"name":"品牌+食物名(中文)","per_100g":{"kcal":0,"protein":0,"fat":0,"carb":0},' +
+/* ── 提示词 ───────────────────────────────────────────────
+   v2.6（用户要求）：拍一餐、拍包装、拍成分表都从一个键进，AI_SYS_PHOTO 自己判断是哪种；
+   判断错了他在结果面板上点一下，再用 AI_SYS_LABEL / AI_SYS_MEAL 按他说的那种重认一遍（不用重拍）。
+   食物名一律英文（用户要求「纯英文名字」），zh 只用来搜索；规则三处共用，改一处就都改。 */
+var NAME_RULE = "name 一律用英文（英式拼写），不要出现中文：有品牌的，品牌按官方写法放最前（Tesco、Tesco Finest、M&S、Co-op、Sainsbury's、Müller），后面是产品名；" +
+  "没有品牌的菜写英国人常用的英文菜名（番茄炒蛋写 Tomato & Egg Stir-Fry，米饭写 Rice (Cooked)）；每个实词首字母大写，and、with、in、of 小写，不要整词大写；" +
+  "不写宣传语和包装重量，45 个字符以内，但口味、脂肪含量、部位这类能区分产品的词要保留；zh 写对应的中文名（品牌照抄英文），只用来搜索；";
+var LABEL_FORMAT = '{"name":"英文名","zh":"中文名","per_100g":{"kcal":0,"protein":0,"fat":0,"carb":0},' +
   '"portions":[{"label":"整包","grams":0}],"default_portion":"整包",' +
   '"pack_grams":整包或每份的克数(标签没写就用null),"pack_kcal":同一份量对应的总热量(没写就用null),' +
-  '"note":"哪些数字是标签实读、哪些是估算",' +
+  '"note":"给用户看的一句中文：哪些数字是标签实读、哪些是估算，不要写字段名",' +
   '"read":{"kcal":true,"protein":true,"fat":true,"carb":true},' +
   '"search":"用包装上的原文写：品牌 产品全名 规格（如 Tesco Strawberry Compote with Granola and Greek Style Yogurt 180g），供上网查",' +
-  '"barcode":"照片里看得清的条形码数字，看不到就用null"}。' +
-  "规则：多张照片是同一个食物的不同面（外包装/成分表），合并成一条；per_100g 全部用每100克数值；" +
+  '"barcode":"照片里看得清的条形码数字，看不到就用null"}';
+var LABEL_RULES = "多张照片是同一个食物的不同面（外包装/成分表），合并成一条；per_100g 全部用每100克数值；" +
   "per_100g 只取标签上「每100克」那一列，不要取「每份」那一列；脂肪取总脂肪那一行（不是其中的饱和脂肪），碳水取总碳水那一行（不是其中的糖）；" +
   "标签只给千焦(kJ)时除以4.184换成kcal；pack_grams 和 pack_kcal 必须对应同一份量，照抄标签不要换算；" +
-  "看不清或没有的字段按同类食物估算并在 note 里说明，同时在 read 里把这个字段标成 false（只有在标签上清楚读到的才标 true）；portions 给1-3个常用份量（整包/一份/半盒等，含克数）。";
-export var AI_SYS_MEAL = "你是饮食热量估算器。用户给出一餐的照片或文字描述；文字可能是语音转写的，会有同音错字，按吃饭的语境理解。只输出一个 JSON 对象，不要任何其他文字。格式：" +
-  '{"items":[{"name":"食物名(中文)","grams":0,"per_100g":{"kcal":0,"protein":0,"fat":0,"carb":0},' +
-  '"portions":[{"label":"小碗","grams":0},{"label":"中碗","grams":0},{"label":"大碗","grams":0}]}],"note":"整体假设与不确定性"}。' +
-  "规则：把这一餐拆成1-6样食物，每样给估计克数(grams)和每100克营养(per_100g)；多张照片属于同一餐；" +
-  "照片里有营养成分表时优先用标签数值；克数按常见餐具和分量估；拿不准就取常见值并在 note 里说明；" +
-  "portions 给 2-4 个这样东西常见的份量档位，用中国人习惯的说法（小碗/中碗/大碗、半盘/一盘、1 个/2 个、一片、一勺等），" +
+  "看不清或没有的字段按同类食物估算并在 note 里说明，同时在 read 里把这个字段标成 false（只有在标签上清楚读到的才标 true）；" +
+  "portions 给1-3个常用份量（整包/一份/半盒等，label 用中文，含克数）；只看得到条形码、看不出是什么食物时 name 和 zh 写空字符串。";
+var MEAL_FORMAT = '{"name":"英文名","zh":"中文名","grams":0,"per_100g":{"kcal":0,"protein":0,"fat":0,"carb":0},' +
+  '"portions":[{"label":"小碗","grams":0},{"label":"中碗","grams":0},{"label":"大碗","grams":0}]}';
+var MEAL_RULES = "把这一餐拆成1-6样食物，每样给估计克数(grams)和每100克营养(per_100g)；多张照片属于同一餐；" +
+  "照片里有营养成分表时优先用标签数值；克数按常见餐具和分量估；拿不准就取常见值并在 note 里用一句中文说明；" +
+  "portions 给 2-4 个这样东西常见的份量档位，label 用中国人习惯的说法（小碗/中碗/大碗、半盘/一盘、1 个/2 个、一片、一勺等），" +
   "每档写上克数，从小到大排，其中一档要和 grams 一致。";
+export var AI_SYS_PHOTO = "你是食物照片识别器。用户要么拍一样包装食品（外包装、营养成分表、条形码，可能好几面），要么拍一餐饭菜，你先判断是哪一种再识别。只输出一个 JSON 对象，不要任何其他文字。格式：" +
+  '{"kind":"package 或 meal","package":' + LABEL_FORMAT + ',"items":[' + MEAL_FORMAT + '],"note":"整体假设与不确定性"}。' +
+  "怎么判断：照片里只有一种包装食品（哪怕只拍到成分表或条形码，或者包装和倒出来的同一样东西一起拍）→ kind 写 package，填 package，items 写空数组；" +
+  "盘子、碗里的饭菜，散装的水果面包，或者两样以上不同的东西（不管有没有包装）→ kind 写 meal，填 items，package 写 null。" +
+  "命名规则：" + NAME_RULE + "package 的规则：" + LABEL_RULES + "items 的规则：" + MEAL_RULES;
+export var AI_SYS_LABEL = "你是营养标签识别器。只输出一个 JSON 对象，不要任何其他文字。格式：" + LABEL_FORMAT + "。规则：" + NAME_RULE + LABEL_RULES;
+export var AI_SYS_MEAL = "你是饮食热量估算器。用户给出一餐的照片或文字描述；文字可能是语音转写的，会有同音错字，按吃饭的语境理解。只输出一个 JSON 对象，不要任何其他文字。格式：" +
+  '{"items":[' + MEAL_FORMAT + '],"note":"整体假设与不确定性"}。规则：' + NAME_RULE + MEAL_RULES;
 
 /* 思考深度（effort）：读图和估份量要多想一点；纯文字估算和上网查找用 low，快、省 */
 export var AI_EFFORT = { photo: "medium", text: "low", web: "low", review: "medium" };
@@ -187,14 +202,14 @@ export function routed(claudeCall, caCall) {
   });
 }
 var fallbackNoted = false;   /* 自动改用 ChatAnywhere 的提示每次打开页面只弹一次 */
-export var aiBusy = false;
+export var aiBusy = false, aiBusyMsg = "";
+export function setAiBusy(msg) { aiBusy = !!msg; aiBusyMsg = msg || ""; renderAiMod(); }
 /* onOk(txt, res) 可以返回 Promise（比如复核模型的第二次调用），「识别中」会一直显示到全部完成；
    res.via 是这次实际用的哪家。opts 同 aiRequest，另有 failHint：失败提示里加的一句 */
 export function aiChat(sys, userContent, onOk, opts) {
   opts = opts || {};
-  if (aiBusy) return;
-  aiBusy = true;
-  renderAiMod();   /* 真正发请求了才显示「识别中」 */
+  if (aiBusy && !opts.cont) return;   /* cont：照片已经在读了（「识别中」是自己占的），接着发请求 */
+  setAiBusy("AI 正在分析，一般半分钟内；没读全要上网查时会久一些。");
   var t0 = performance.now();
   routed(function () { return aiRequest(AI_MODEL, sys, userContent, opts); },
          function () { return caRequest(caModel(), sys, userContent); }).then(function (res) {
@@ -206,10 +221,7 @@ export function aiChat(sys, userContent, onOk, opts) {
     return onOk(res.txt, res);
   }).catch(function (e) {
     alert("AI 识别失败：" + aiErrText(e, secsSince(t0), Anthropic) + "\n" + (opts.failHint || "可以先用「记一条估计」，回头再补。"));
-  }).finally(function () {
-    aiBusy = false;
-    renderAiMod();
-  });
+  }).finally(function () { setAiBusy(null); });
 }
 
 /* ── 标签没读全时上网补（v1.17.0，用户要求）─────────────────────────
@@ -232,13 +244,15 @@ export function webFromBarcode(code) {
   }).then(function (j) {
     var sp = j && j.status === 1 && j.product ? offToSpec(j.product, code) : null;
     if (!sp || [sp.per_100g.protein, sp.per_100g.fat, sp.per_100g.carb].some(function (x) { return x == null; })) return null;
-    return { per_100g: sp.per_100g, fiber: sp.extra.fiber || 0, src: "Open Food Facts 条形码 " + code + "（" + sp.name + "）" };
+    return { per_100g: sp.per_100g, fiber: sp.extra.fiber || 0, src: "Open Food Facts 条形码 " + code + "（" + sp.name + "）",
+             name: sp.name, portions: sp.portions, default_portion: sp.default_portion };
   }).catch(function () { return null; });
 }
 /* via：这次识别实际用的哪家。识别已经落到 ChatAnywhere（选了它，或 Claude 没额度自动切过去）就直接用
    ChatAnywhere 的联网搜索模型，不再先试一次 Claude */
 export function webFromSearch(spec, via) {
-  var q = "商品：" + (spec.search || spec.name) + "\n中文名：" + spec.name +
+  if (!spec.search && !spec.name) return Promise.resolve(null);   /* 只拍到条形码、又查不到：没有名字可搜 */
+  var q = "商品：" + (spec.search || spec.name) + (spec.name ? "\n名称：" + spec.name : "") +
     (spec.pack_grams ? "\n规格：" + spec.pack_grams + "g" : "") +
     (spec.unread.indexOf("kcal") < 0 ? "\n标签上读到每100克 " + spec.per_100g.kcal + " 千卡（可用来确认是不是同一款）" : "");
   function viaCA() { return caRequest(CA_SEARCH_MODEL, AI_SYS_WEB, q, AI_WEB_TIMEOUT_MS); }
@@ -272,114 +286,19 @@ export function webFill(spec, v, via) {
     if (badRead && webCheck(w.per_100g, w.fiber)) fields = ["kcal", "protein", "fat", "carb"];
     if (!fields.length) { v.warns.push("网上查到的另一份数据（" + w.src + "）：每100克 " + w.per_100g.kcal + " 千卡，可对照"); return; }
     fields.forEach(function (k) { spec.per_100g[k] = w.per_100g[k]; });
+    /* 只拍到条形码（四个数一个都没读到）：名字和份量也用查到的那条 */
+    if (!spec.name && w.name) spec.name = w.name;
+    if (spec.unread.length === 4 && w.portions) { spec.portions = w.portions; spec.default_portion = w.default_portion; }
+    spec.filled = fields;
     var nm = fields.map(function (k) { return { kcal: "热量", protein: "蛋白", fat: "脂肪", carb: "碳水" }[k]; }).join("、");
     v.warns.push(why + "；" + nm + "已换成网上查到的数（来源：" + w.src + "），不是你拍的标签，有空对一下");
     v.warns = v.warns.filter(function (x) { return !/对不上|不一致/.test(x) || fields.length < 4; });
     spec.note = (spec.note + "；网上补：" + nm + "（" + w.src + "）").slice(0, 200);
   });
 }
-export function finishAddFood(spec, warns, oks) {
-  var note = "AI 识别：" + spec.note;
-  if (oks && oks.length) note += "；" + oks.join("；");
-  if (warns.length) {
-    note += "；⚠ " + warns.join("；");
-    alert("入库成功，但有疑点：\n· " + warns.join("\n· "));
-  }
-  spec.note = note.slice(0, 300);
-  aiAddFood(spec);
-}
-
-export function aiAddFood(spec) {
-  /* finishAddFood 已经加过前缀，这里别再加一遍 */
-  var nt = String(spec.note || "");
-  if (nt.indexOf("AI 识别：") !== 0) nt = "AI 识别：" + nt;
-  var f = { id: "uf-" + Date.now().toString(36), name: spec.name, per_100g: spec.per_100g,
-            portions: spec.portions, default_portion: spec.default_portion,
-            confidence: "low", note: nt.slice(0, 300), added: todayStr() };
-  /* 从「扫码查不到 / 数据不对」转过来拍的成分表：记下条形码，下次扫直接出这条 */
-  if (aiBarcode) { f.barcode = aiBarcode; aiBarcode = null; }
-  USER_FOODS.push(f);
-  persist(UF_KEY, USER_FOODS);
-  openPortionSheet(f.id, null);
-}
-
-export var MEAL_DRAFT = null;
-export function setMealDraft(v) { MEAL_DRAFT = v; }
-
-/* 文字估算存进「我的食物」时的份量：AI 给的档位（≤3 个）里有和这次克数相同的就用它做默认，没有就补一个「一份 Ng」 */
-export function textFoodPortions(it, g) {
-  var ps = (it.portions || []).slice(0, 3);
-  var hit = ps.filter(function (p) { return p.grams === g; })[0];
-  if (!hit) { hit = { label: "一份 " + g + "g", grams: g }; ps = [hit].concat(ps.slice(0, 2)); }
-  return { portions: ps, def: hit.label };
-}
-export function textFoodFor(it, mealNote) {
-  var key = normName(it.name);
-  var hit = allFoods().filter(function (f) { return normName(f.name) === key; })[0];
-  if (hit) return { food: hit, created: false };
-  var g = Math.round(it.grams), tp = textFoodPortions(it, g);
-  var f = { id: "uf-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-            name: it.name, per_100g: it.per_100g,
-            portions: tp.portions, default_portion: tp.def,
-            confidence: "low", added: todayStr(), src: "text",
-            note: ("AI 文字估算：" + (mealNote || "数值按同类食物常见值估算")).slice(0, 300) };
-  USER_FOODS.push(f);
-  return { food: ufView(f), created: true };
-}
-export function mealItemKcal(it) { return it.grams > 0 ? Math.round(it.per_100g.kcal * it.grams / 100) : 0; }
-export function mealTotal() {
-  return MEAL_DRAFT ? MEAL_DRAFT.items.reduce(function (a, it) { return a + mealItemKcal(it); }, 0) : 0;
-}
-/* 份量档位：点一下把这一项的克数换成那一档 */
-export function mealPortionChips(it, i) {
-  if (!it.portions || !it.portions.length) return "";
-  return '<div class="mport" id="mp-' + i + '">' + it.portions.map(function (p) {
-    return '<button class="mp" data-act="meal-portion" data-i="' + i + '" data-g="' + p.grams + '" aria-pressed="' + (p.grams === it.grams) + '">' +
-      esc(p.label) + ' <span>' + p.grams + 'g</span></button>';
-  }).join("") + '</div>';
-}
-export function mealPickPortion(i, g) {
-  var it = MEAL_DRAFT && MEAL_DRAFT.items[i];
-  if (!it || !(g > 0)) return;
-  it.grams = g;
-  var inp = document.querySelector('[data-mg="' + i + '"]');
-  if (inp) { inp.value = g; inp.classList.remove("bad"); }
-  mealRecalc();
-}
-export function openMealSheet(meal) {
-  MEAL_DRAFT = meal;
-  var rows = meal.items.map(function (it, i) {
-    return '<div class="mrow">' +
-      '<input class="m-name" data-mname="' + i + '" value="' + esc(it.name) + '">' +
-      '<input class="m-g" data-mg="' + i + '" type="number" inputmode="decimal" min="1" max="' + MAX_G + '" value="' + it.grams + '">' +
-      '<span class="m-k" id="mk-' + i + '">' + mealItemKcal(it) + '</span>' +
-      '<button class="m-x" data-act="meal-del" data-i="' + i + '" aria-label="删除此项">✕</button></div>' +
-      mealPortionChips(it, i);
-  }).join("");
-  openSheet(
-    '<div class="sheet-h"><div class="nm">AI 估算 · 确认后才记录</div>' +
-    '<div class="meta">名字和克数都可以改，热量跟着克数变。列：名称 · 克 · kcal</div></div>' +
-    '<div class="sheet-b" style="max-height:78vh;overflow-y:auto">' +
-      (meal.heard ? '<div class="note">听到的是：「' + esc(meal.heard) + '」</div>' : '') + rows +
-      '<div class="rowline" style="margin-top:10px"><span class="k">合计</span><span class="v" id="meal-total">' + mealTotal() + ' kcal</span></div>' +
-      (meal.note ? '<div class="note">AI 备注：' + esc(meal.note) + '</div>' : '') +
-      '<button class="btn solid" data-act="meal-confirm" style="margin-top:8px">确认记录</button>' +
-    '</div>');
-}
-export function mealRecalc() {
-  if (!MEAL_DRAFT) return;
-  MEAL_DRAFT.items.forEach(function (it, i) {
-    var el = document.getElementById("mk-" + i);
-    if (el) el.textContent = mealItemKcal(it);
-    var mp = document.getElementById("mp-" + i);
-    if (mp) mp.querySelectorAll(".mp").forEach(function (b) { b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-g")) === it.grams)); });
-  });
-  var t = document.getElementById("meal-total");
-  if (t) t.textContent = mealTotal() + " kcal";
-}
 /* 文字估算；fromVoice=true 时 q 是浏览器语音识别转出来的文字（voice.js），确认面板里显示「听到的是」 */
 export function aiEstimateMealText(q, fromVoice) {
-  if (!q) { alert("先在输入框里描述这一餐（比如：鱼香肉丝盖饭+一罐可乐）。"); return; }
+  if (!q) { alert("先在搜索框里写吃了什么（比如：鱼香肉丝盖饭+一罐可乐）。"); return; }
   var text = fromVoice ? "这一餐是（语音转写，可能有同音错字）：" + q + "。按系统要求输出 JSON。" : "这一餐是：" + q + "。按系统要求输出 JSON。";
   aiChat(AI_SYS_MEAL, [{ type: "text", text: text }], function (txt) {
     var meal = aiParseMeal(txt);
@@ -389,24 +308,29 @@ export function aiEstimateMealText(q, fromVoice) {
     openMealSheet(meal);
   }, { schema: SCHEMA_MEAL, effort: AI_EFFORT.text });
 }
-/* 拍照入口：label=成分表入库，meal=一餐估算；都支持多选（正面+背面/多角度） */
-export var aiMode = "label";
-export var aiBarcode = null;
+/* ── 「AI 记录」一个键（v2.6，用户要求：不要让我想是拍这一餐还是拍成分表）──────────
+   选好照片（可多选）→ 先在手机上看照片里有没有条形码（不联网、不花钱）：
+     是他存过的东西 → 直接打开那条选份量，不调用 AI；
+     不认识的码     → 记下来，存这样食物时一起存，下次扫直接出；没读全时也先按它查；
+   → 一次请求让 AI 判断是包装食品还是一餐并识别 → 结果面板（results.js）里确认。
+   aiShot 留着这次的照片：他点「不对，这是一餐／包装食品」时按他说的重认，不用重拍。 */
+export var aiShot = null;       /* { urls: [dataURL…], barcode } */
+export function setAiShot(v) { aiShot = v; }
+var shotOpts = {};              /* 这次选照片是从哪进来的：{ kind, barcode }（扫码查不到转过来时已经知道是包装食品和它的条形码） */
 export var aiInput = document.createElement("input");
 aiInput.type = "file"; aiInput.accept = "image/*"; aiInput.multiple = true; aiInput.style.display = "none";
 aiInput.id = "ai-photo-in";
 document.body.appendChild(aiInput);
-export function aiPhotoStart(mode, barcode) {
-  aiMode = mode;
-  aiBarcode = (mode === "label" && barcode) ? barcode : null;
+export function aiPhotoStart(opts) {
+  shotOpts = opts || {};
   aiInput.value = "";
   aiInput.click();
 }
-/* 一张照片 → 长边缩到 1280 的 JPEG dataURL；读不出来给 null。
+/* 一张照片 → { url: 长边缩到 1280 的 JPEG dataURL, img: 原图（读条形码用） }；读不出来给 null。
    v2.5.1：0 字节的文件直接算失败；解码 PHOTO_TIMEOUT_MS 还没好也算失败（iCloud 原片下载卡住时不会一直等）；
    每张只结算一次 */
 var PHOTO_TIMEOUT_MS = 20000;
-export function photoToDataUrl(file) {
+export function readPhoto(file) {
   return new Promise(function (ok) {
     if (!file || !(file.size > 0)) { ok(null); return; }
     var url = URL.createObjectURL(file), img = new Image(), done = false;
@@ -418,66 +342,95 @@ export function photoToDataUrl(file) {
         var cv = document.createElement("canvas");
         cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
         cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-        end(cv.toDataURL("image/jpeg", 0.85));
+        end({ url: cv.toDataURL("image/jpeg", 0.85), img: img });
       } catch (e) { end(null); }
     };
     img.onerror = function () { end(null); };
     img.src = url;
   });
 }
+/* 照片里的条形码；没有、读不出、识别组件没下载好（超过 PHOTO_BC_MS）都给 null，照常走 AI。
+   只认校验位对的，免得把花纹当成条形码 */
+var PHOTO_BC_MS = 5000;
+export function photoBarcode(imgs) {
+  function next(i) {
+    if (i >= imgs.length) return null;
+    return decodeStill(imgs[i], true).then(function (code) { return code && gtinValid(code) ? code : next(i + 1); });
+  }
+  return Promise.race([
+    loadZX().then(function () { return next(0); }).catch(function () { return null; }),
+    new Promise(function (ok) { setTimeout(function () { ok(null); }, PHOTO_BC_MS); })
+  ]);
+}
 /* 选择器空手关掉（点了取消，或者系统相册报「Unable to Load Photos」——网页分不出这两种）：提示一句，见 sheets.js */
 aiInput.addEventListener("cancel", showPickerHelp);
 aiInput.addEventListener("change", function () {
-  var files = Array.prototype.slice.call(aiInput.files || []).slice(0, 4);
+  var files = Array.prototype.slice.call(aiInput.files || []), opts = shotOpts;
   if (!files.length) { showPickerHelp(); return; }
-  Promise.all(files.map(photoToDataUrl)).then(function (all) {
-    var urls = all.filter(Boolean);
-    if (!urls.length) {
+  if (aiBusy) return;
+  var extra = files.length - MAX_PHOTOS;
+  files = files.slice(0, MAX_PHOTOS);
+  setAiBusy("正在读照片…");
+  Promise.all(files.map(readPhoto)).then(function (all) {
+    var got = all.filter(Boolean);
+    if (!got.length) {
+      setAiBusy(null);
       alert("选的照片一张都没读出来。\n可能是照片还在 iCloud 里没下载下来，或者格式这台手机解不开。" +
         "可以改用「拍照」直接拍；相册一直有问题的话，看看接下来弹出的「相册打不开怎么办」。");
       openPickerHelpSheet();
       return;
     }
-    if (urls.length < files.length) showInfoToast(files.length + " 张里有 " + (files.length - urls.length) + " 张没读出来，用剩下的 " + urls.length + " 张识别", null, 6000);
-    aiPhotosReady(urls);
-  });
+    if (got.length < files.length) showInfoToast(files.length + " 张里有 " + (files.length - got.length) + " 张没读出来，用剩下的 " + got.length + " 张识别", null, 6000);
+    else if (extra > 0) showInfoToast("一次最多认 " + MAX_PHOTOS + " 张，多出的 " + extra + " 张没用上", null, 6000);
+    aiShot = { urls: got.map(function (x) { return x.url; }), barcode: opts.barcode || null };
+    if (opts.kind || opts.barcode) { aiRunPhotos(opts.kind || null, true); return; }
+    return photoBarcode(got.map(function (x) { return x.img; })).then(function (code) {
+      aiShot.barcode = code;
+      var mine = code ? barcodeLocal(code) : null;
+      if (mine) { setAiBusy(null); openPortionSheet(mine, null, true); return; }
+      aiRunPhotos(null, true);
+    });
+  }).catch(function (e) { setAiBusy(null); alert("照片处理出错：" + (e && e.message ? e.message : e)); });
 });
-export function aiPhotosReady(urls) {
-  if (!urls.length) { alert("图片读取失败。"); renderAiMod(); return; }
-  var content = urls.map(imageBlock);
-  if (aiMode === "label") {
-    content.push({ type: "text", text: "识别这个食物（" + urls.length + " 张照片为同一食物），按系统要求输出 JSON。" });
-    aiChat(AI_SYS_LABEL, content, function (txt, res) {
-      var spec = aiParseFood(txt);
-      if (!spec) { alert("AI 回复解析失败，换张更清楚的照片试试。"); return; }
-      var v = validateFoodSpec(spec);
-      /* 没读全或读数自相矛盾 → 先上网补，再（可选）复核 */
-      return webFill(spec, v, res.via).then(function () {
-        if (AI.model2 !== AI_REVIEW_MODEL) { finishAddFood(spec, v.warns, v.oks); return; }
-        /* 复核用的是 Claude Opus：这次走的是 ChatAnywhere（Claude 没额度或选了它）就不复核，免得再报一次错 */
-        if (res.via !== "claude") { v.oks.push("这次用的是 ChatAnywhere，没做 Opus 复核"); finishAddFood(spec, v.warns, v.oks); return; }
-        /* 可选的第二模型复核：同样的照片让 Opus 再读一遍，对比读数 */
-        var t0 = performance.now();
-        return aiRequest(AI_REVIEW_MODEL, AI_SYS_LABEL, content, { schema: SCHEMA_LABEL, effort: AI_EFFORT.review }).then(function (txt2) {
-          var spec2 = aiParseFood(txt2);
-          if (spec2) {
-            var d = compareSpecs(spec, spec2);
-            if (d.length) v.warns = v.warns.concat(d); else v.oks.push("双模型复核一致");
-          } else v.warns.push("复核模型回复无法解析，未完成复核");
-          finishAddFood(spec, v.warns, v.oks);
-        }).catch(function (e) {
-          v.warns.push("复核模型调用失败（" + aiErrText(e, secsSince(t0), Anthropic) + "），未完成复核");
-          finishAddFood(spec, v.warns, v.oks);
-        });
-      });
-    }, { schema: SCHEMA_LABEL, effort: AI_EFFORT.photo });
-  } else {
-    content.push({ type: "text", text: "估算这一餐（" + urls.length + " 张照片为同一餐），按系统要求输出 JSON。" });
-    aiChat(AI_SYS_MEAL, content, function (txt) {
-      var meal = aiParseMeal(txt);
-      if (!meal) { alert("AI 回复解析失败，换张更清楚的照片试试。"); return; }
-      openMealSheet(meal);
-    }, { schema: SCHEMA_MEAL, effort: AI_EFFORT.photo });
-  }
+export var MAX_PHOTOS = 4;
+/* 识别 aiShot 里的照片。kind：null 让 AI 判断；"package" / "meal" 是他指定的。cont 见 aiChat */
+export function aiRunPhotos(kind, cont) {
+  if (!aiShot) return;
+  var n = aiShot.urls.length, content = aiShot.urls.map(imageBlock);
+  content.push({ type: "text", text: (kind === "package" ? "识别这个食物（" + n + " 张照片为同一食物）"
+    : kind === "meal" ? "估算这一餐（" + n + " 张照片为同一餐）" : "识别照片里的食物（共 " + n + " 张）") + "，按系统要求输出 JSON。" });
+  var sys = kind === "package" ? AI_SYS_LABEL : kind === "meal" ? AI_SYS_MEAL : AI_SYS_PHOTO;
+  var schema = kind === "package" ? SCHEMA_LABEL : kind === "meal" ? SCHEMA_MEAL : SCHEMA_PHOTO;
+  var barcode = aiShot.barcode;
+  aiChat(sys, content, function (txt, res) {
+    var r = aiParsePhoto(txt);
+    if (r && kind && r.kind !== kind) r = null;
+    if (!r) { alert("AI 回复解析失败，换张更清楚的照片试试。"); return; }
+    if (r.kind === "meal") { r.meal.src = "photo"; r.meal.shot = aiShot; openMealSheet(r.meal); return; }
+    return readPackage(r.food, content, res, barcode);
+  }, { schema: schema, effort: AI_EFFORT.photo, cont: cont });
 }
-
+/* 包装食品：没读全或读数自相矛盾 → 先上网补，再（可选）复核 → 结果面板 */
+function readPackage(spec, content, res, barcode) {
+  var v = validateFoodSpec(spec);
+  if (barcode) spec.barcode = barcode;   /* 手机上从照片读出来的（或扫过的）比模型读的可靠 */
+  function show() { openFoodDraft(spec, v.warns, v.oks, barcode); }
+  return webFill(spec, v, res.via).then(function () {
+    if (AI.model2 !== AI_REVIEW_MODEL) { show(); return; }
+    /* 复核用的是 Claude Opus：这次走的是 ChatAnywhere（Claude 没额度或选了它）就不复核，免得再报一次错 */
+    if (res.via !== "claude") { v.oks.push("这次用的是 ChatAnywhere，没做 Opus 复核"); show(); return; }
+    /* 可选的第二模型复核：同样的照片让 Opus 再读一遍，对比读数 */
+    var t0 = performance.now();
+    return aiRequest(AI_REVIEW_MODEL, AI_SYS_LABEL, content, { schema: SCHEMA_LABEL, effort: AI_EFFORT.review }).then(function (txt2) {
+      var spec2 = aiParseFood(txt2);
+      if (spec2) {
+        var d = compareSpecs(spec, spec2);
+        if (d.length) v.warns = v.warns.concat(d); else v.oks.push("双模型复核一致");
+      } else v.warns.push("复核模型回复无法解析，未完成复核");
+      show();
+    }).catch(function (e) {
+      v.warns.push("复核模型调用失败（" + aiErrText(e, secsSince(t0), Anthropic) + "），未完成复核");
+      show();
+    });
+  });
+}

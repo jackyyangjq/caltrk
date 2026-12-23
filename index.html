@@ -18,19 +18,16 @@
   <div id="view-today" class="view">
     <div id="banner" style="display:none"></div>
     <div id="today-top" class="view" style="gap:14px"></div>
-    <div class="mod">
-      <div class="mod-title">快速记录</div>
+    <div class="mod" id="rec-mod">
+      <div class="mod-title">记录</div>
+      <div id="ai-mod"></div>
       <div class="search">
-        <input id="in-search" type="search" placeholder="搜索食物库…" autocomplete="off">
+        <input id="in-search" type="search" placeholder="搜食物，或写下吃了什么" autocomplete="off" enterkeyhint="search">
         <button class="clr" id="btn-clear" style="display:none" aria-label="清除搜索">✕</button>
-      </div>
-      <div class="scan-btns">
-        <button class="btn" data-act="scan-live">▥ 扫条形码</button>
-        <button class="btn plain" data-act="scan-photo">🖼 拍条形码照片</button>
+        <button class="mic" data-act="ai-voice" id="btn-mic" aria-label="说一说吃了什么"></button>
       </div>
       <div id="quick-body"></div>
     </div>
-    <div id="ai-mod"></div>
     <div id="today-bottom" class="view" style="gap:14px"></div>
   </div>
 
@@ -46,7 +43,7 @@
       <div class="rowline"><span class="k"><i class="dot hi" style="display:inline-block"></i> 包装成分表</span><span class="v">误差 &lt;5%</span></div>
       <div class="rowline"><span class="k"><i class="dot lo" style="display:inline-block"></i> 通用成分表 / 目测</span><span class="v">误差 20–30%</span></div>
       <div class="note" style="padding-top:6px">搜索时还会列出「通用食物库」：约 500 种常见食物（米饭、鸡胸、蔬菜水果、常见菜等），数值是美国农业部 USDA SR Legacy 的同类平均值（公有领域，经 TempoLife 数据集 CC-BY-4.0 整理），按浅色点的误差看。</div>
-      <div class="note">新食物：在「今日」页用「拍成分表入库」，AI 读标签后存进「我的食物」，页面自动做算术交叉验证。每周导出后分析端会复核这些条目：数值或名字有错的直接改对（不会把条目拿掉），常吃的转正进食物库。</div>
+      <div class="note">新食物：在「今日」页点「AI 记录」拍包装或成分表，核对后存进「我的食物」，页面自动做算术交叉验证。每周导出后分析端会复核这些条目：数值或名字有错的直接改对（不会把条目拿掉），常吃的转正进食物库。</div>
     </div>
   </div>
 

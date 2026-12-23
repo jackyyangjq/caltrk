@@ -1,8 +1,10 @@
 import { aiReady } from "./ai.js";
 import { FOOD_LIBRARY, UF_SAME_AS } from "./data/foods.js";
+import { icon } from "./icons.js";
 import { scanChecks } from "./lib/checks.js";
-import { OFF_FIELDS, gtinValid, normBarcode, offName, offToSpec, scanTokens } from "./lib/parse.js";
-import { esc, todayStr } from "./lib/util.js";
+import { OFF_FIELDS, gtinValid, normBarcode, offName, offToSpec } from "./lib/parse.js";
+import { similarFoods } from "./lib/similar.js";
+import { MAX_NAME, esc, todayStr } from "./lib/util.js";
 import { elSheet, openPortionSheet, openSheet, showPickerHelp } from "./sheets.js";
 import { DB, K, UF_KEY, USER_FOODS, allFoods, foodById, persist } from "./store.js";
 
@@ -172,10 +174,11 @@ scanInput.addEventListener("change", function () {
   img.src = url;
 });
 /* 先缩到长边 1600 识别（快）；认不出再用更高分辨率试（条形码拍得小的时候有用）；每个尺寸三种黑白算法都试 */
-export function decodeStill(img) {
+/* quick（「AI 记录」顺手看一眼有没有条形码）：只用 1600 那一档，没有条形码的照片也不会卡住 */
+export function decodeStill(img, quick) {
   var big = Math.max(img.naturalWidth, img.naturalHeight);
   var sizes = [1600];
-  if (big > 1600) sizes.push(Math.min(big, 3000));
+  if (big > 1600 && !quick) sizes.push(Math.min(big, 3000));
   var si = 0, bi = 0, data = null;
   function attempt() {
     if (!data) {
@@ -202,8 +205,8 @@ export function openScanFailSheet(why) {
       '<div class="field"><label>手动输入条形码数字</label>' +
       '<input id="in-bc" type="text" inputmode="numeric" autocomplete="off" placeholder="例如 5057753936686"></div>' +
       '<button class="btn solid" data-act="scan-manual-go">查询这个条形码</button>' +
-      '<div class="scan-btns" style="margin-top:0"><button class="btn" data-act="scan-live">▥ 取景扫码</button>' +
-      '<button class="btn plain" data-act="scan-photo">🖼 再拍一张</button></div>' +
+      '<div class="scan-btns" style="margin-top:0"><button class="btn" data-act="scan-live">' + icon("barcode") + ' 取景扫码</button>' +
+      '<button class="btn plain" data-act="scan-photo">再拍一张</button></div>' +
     '</div>');
 }
 
@@ -248,20 +251,17 @@ export function lookupBarcode(code) {
       '<div class="sheet-b" data-bc="' + esc(code) + '"><div class="note">' + esc(msg) + '。要联网才能查新商品；扫过的商品以后不联网也能出。' +
       '这个数据库偶尔会慢几分钟（2026-09-28 实测过一次），过一会儿再查通常就好。</div>' +
       '<button class="btn solid" data-act="scan-retry">再查一次</button>' +
-      (aiReady() ? '<button class="btn" data-act="scan-ai-label">📷 拍成分表入库</button>' : '') +
+      (aiReady() ? '<button class="btn" data-act="scan-ai-label">' + icon("camera") + ' 拍包装或成分表，让 AI 认</button>' : '') +
       '<button class="btn plain" data-act="scan-guess">先记一条估计</button></div>');
   }).finally(function () { if (timer) clearTimeout(timer); });
 }
 
-export function scanSuggest(name) {
-  var a = scanTokens(name);
-  if (a.length < 2) return [];
-  return allFoods().map(function (f) {
-    var b = scanTokens(f.name), common = a.filter(function (w) { return b.indexOf(w) >= 0; }).length;
-    return { f: f, common: common, ratio: common / Math.max(1, Math.min(a.length, b.length)) };
-  }).filter(function (x) { return x.common >= 2 && x.ratio >= 0.5; })
-    .sort(function (x, y) { return y.common - x.common || y.ratio - x.ratio; })
-    .slice(0, 2).map(function (x) { return x.f; });
+/* 库里可能已有同一样东西（算法在 lib/similar.js）：给他一键改用库里那条，免得同一样存好几遍 */
+export function suggestHtml(name, per, act) {
+  return similarFoods(name, per, allFoods()).map(function (f) {
+    return '<button class="p" data-act="' + act + '" data-food="' + f.id + '"><span class="l">用这条：' + esc(f.name) + '</span>' +
+      '<span class="g">每 100 g ' + f.per_100g.kcal + ' kcal · 蛋白 ' + f.per_100g.protein + ' g</span></button>';
+  }).join("");
 }
 export var SCAN_DRAFT = null;
 export function setScanDraft(v) { SCAN_DRAFT = v; }
@@ -272,24 +272,21 @@ export function openScanResultSheet(spec) {
     return '<label>' + label + '<input data-sper="' + k + '" type="number" inputmode="decimal" min="0" step="0.1" value="' +
       (per[k] == null ? "" : per[k]) + '"' + (per[k] == null ? ' class="bad"' : '') + '></label>';
   }
-  var sug = scanSuggest(spec.name).map(function (f) {
-    return '<button class="p" data-act="scan-use-food" data-food="' + f.id + '"><span class="l">用库里这条：' + esc(f.name) + '</span>' +
-      '<span class="g">每 100 g ' + f.per_100g.kcal + ' kcal · 蛋白 ' + f.per_100g.protein + ' g</span></button>';
-  }).join("");
+  var sug = suggestHtml(spec.name, per, "scan-use-food");
   var exTxt = [ex.fiber != null ? "纤维 " + ex.fiber + " g" : "纤维 无数据"].concat(
     ex.polyols ? ["糖醇 " + ex.polyols + " g"] : [], ex.alcohol ? ["酒精 " + ex.alcohol + " g"] : []).join(" · ");
   openSheet(
     '<div class="sheet-h"><div class="nm">扫码结果 · 核对后再存</div>' +
     '<div class="meta">条形码 ' + esc(spec.code) + ' · Open Food Facts（网友录入）</div></div>' +
     '<div class="sheet-b" data-bc="' + esc(spec.code) + '" style="max-height:78vh;overflow-y:auto">' +
-      '<input class="s-name" id="in-sname" value="' + esc(spec.name) + '" aria-label="名称" maxlength="40">' +
+      '<input class="s-name" id="in-sname" value="' + esc(spec.name) + '" aria-label="名称" maxlength="' + MAX_NAME + '">' +
       '<div class="hint">每 100 ' + u + ' 的数值，可以改：</div>' +
       '<div class="sgrid">' + inp("kcal", "热量 kcal") + inp("protein", "蛋白 g") + inp("fat", "脂肪 g") + inp("carb", "碳水 g") + '</div>' +
       '<div class="hint">' + exTxt + (spec.ml ? ' · 饮料按 1 ml ≈ 1 g 记' : '') + '</div>' +
       '<div id="scan-warn"></div>' +
-      (sug ? '<div class="mod-title" style="margin:4px 0 0">库里可能是同一样东西</div>' + sug : '') +
+      (sug ? '<div class="mod-title" style="margin:4px 0 0">你可能已经存过它</div>' + sug : '') +
       '<button class="btn solid" data-act="scan-save">存进我的食物 → 选份量</button>' +
-      (aiReady() ? '<button class="btn" data-act="scan-ai-label">数据不对 → 拍成分表入库</button>' : '') +
+      (aiReady() ? '<button class="btn" data-act="scan-ai-label">' + icon("camera") + ' 数据不对：拍成分表，让 AI 认</button>' : '') +
     '</div>');
   scanWarnRefresh();
 }
@@ -326,7 +323,7 @@ export function scanSave() {
   var name = (nmEl && nmEl.value.trim()) || SCAN_DRAFT.name;
   var note = "条形码 " + SCAN_DRAFT.code + " · Open Food Facts" + (edited ? "（数值手动改过）" : "") +
     (warns.length ? "；⚠ " + warns.join("；") : "；算术核对通过");
-  var f = { id: "uf-" + Date.now().toString(36), name: name.slice(0, 40), per_100g: per,
+  var f = { id: "uf-" + Date.now().toString(36), name: name.slice(0, MAX_NAME), per_100g: per,
             portions: SCAN_DRAFT.portions, default_portion: SCAN_DRAFT.default_portion,
             confidence: warns.length ? "low" : "high", note: note.slice(0, 300), added: todayStr(),
             src: "barcode", barcode: SCAN_DRAFT.code };
@@ -348,9 +345,9 @@ export function openScanMissSheet(code, name) {
     '<div class="meta">条形码 ' + esc(code) + (name ? ' · 有这个商品，但没有营养数据' : ' · Open Food Facts 查不到') + '</div></div>' +
     '<div class="sheet-b" data-bc="' + esc(code) + '">' +
       (aiReady()
-        ? '<button class="btn solid" data-act="scan-ai-label">📷 拍成分表入库</button>' +
-          '<div class="hint">入库时会记下这个条形码，下次扫直接出结果。</div>'
-        : '<div class="note">到「导出」页保存 AI 密钥后，这里可以直接拍成分表入库。</div>') +
+        ? '<button class="btn solid" data-act="scan-ai-label">' + icon("camera") + ' 拍包装或成分表，让 AI 认</button>' +
+          '<div class="hint">存的时候会记下这个条形码，下次扫直接出结果。</div>'
+        : '<div class="note">到「导出」页保存 AI 密钥后，这里可以直接拍成分表让 AI 认。</div>') +
       '<button class="btn" data-act="scan-guess">先记一条估计</button>' +
     '</div>');
 }

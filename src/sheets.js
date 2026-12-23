@@ -31,8 +31,9 @@ export function closeSheet() {
 }
 elBackdrop.addEventListener("click", function (ev) { if (ev.target === elBackdrop) closeSheet(); });
 
-/* 份量面板：预设份量 + 「上次克数」+ 内联克数输入（厨房秤主路径），单层无跳转 */
-export function openPortionSheet(foodId, replaceId) {
+/* 份量面板：预设份量 + 「上次克数」+ 内联克数输入（厨房秤主路径），单层无跳转。
+   fromPhoto：「AI 记录」的照片里认出了存过的条形码，直接开这条、没调用 AI；给一个让 AI 重认的退路 */
+export function openPortionSheet(foodId, replaceId, fromPhoto) {
   var f = foodById(foodId);
   if (!f) return;
   var meta = "每 100 g · " + f.per_100g.kcal + " kcal · 蛋白 " + f.per_100g.protein +
@@ -53,6 +54,7 @@ export function openPortionSheet(foodId, replaceId) {
   openSheet(
     '<div class="sheet-h"><div class="nm">' + esc(f.name) + '</div><div class="meta">' + meta + '</div></div>' +
     '<div class="sheet-b" data-food="' + f.id + '" data-replace="' + (replaceId || "") + '">' +
+      (fromPhoto ? '<div class="note">照片里的条形码是你存过的这样东西，直接打开了，没有调用 AI。<button class="lnk" data-act="ai-force">不是它，或者数不对：让 AI 认</button></div>' : '') +
       '<div class="mod-title">选份量</div>' +
       '<div class="portions">' + rows.join("") + '</div>' +
       '<div class="field"><label>或输克数（厨房秤读数）</label>' +

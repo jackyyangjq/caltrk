@@ -93,23 +93,31 @@ export function claudeReply(text, extra = {}) {
     stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10 }, ...extra };
 }
 
+// Which canned reply a system prompt gets; `photo` is what the one-key photo prompt should be classified as.
+export function mockFor(sys, photo = "meal", other = "meal") {
+  return /营养数据查找员/.test(sys) ? MOCK.web : /食物照片识别器/.test(sys) ? MOCK.photo(photo)
+    : /营养标签识别器/.test(sys) ? MOCK.label : MOCK[other];
+}
 // Canned network responses for the AI endpoint and Open Food Facts.
 export const MOCK = {
   meal: JSON.stringify({ items: [
-    { name: "番茄炒蛋", grams: 220, per_100g: { kcal: 95, protein: 6, fat: 6.5, carb: 4 },
+    { name: "Tomato & Egg Stir-Fry", zh: "番茄炒蛋", grams: 220, per_100g: { kcal: 95, protein: 6, fat: 6.5, carb: 4 },
       portions: [{ label: "大盘", grams: 350 }, { label: "一盘", grams: 220 }, { label: "半盘", grams: 110 }] },
-    { name: "米饭（熟）", grams: 180, per_100g: { kcal: 116, protein: 2.6, fat: 0.3, carb: 25.9 },
+    { name: "Rice (Cooked)", zh: "米饭（熟）", grams: 180, per_100g: { kcal: 116, protein: 2.6, fat: 0.3, carb: 25.9 },
       portions: [{ label: "小碗", grams: 120 }, { label: "中碗", grams: 180 }, { label: "大碗", grams: 250 }, { label: "中碗", grams: 180 }] },
   ], note: "按家常做法估" }),
   voice: JSON.stringify({ items: [
-    { name: "牛肉面", grams: 500, per_100g: { kcal: 110, protein: 6, fat: 3, carb: 15 },
+    { name: "Beef Noodle Soup", zh: "牛肉面", grams: 500, per_100g: { kcal: 110, protein: 6, fat: 3, carb: 15 },
       portions: [{ label: "小碗", grams: 350 }, { label: "大碗", grams: 500 }] },
-    { name: "卤蛋", grams: 50, per_100g: { kcal: 150, protein: 12.5, fat: 10.5, carb: 1.5 } },
+    { name: "Soy-Braised Egg", zh: "卤蛋", grams: 50, per_100g: { kcal: 150, protein: 12.5, fat: 10.5, carb: 1.5 } },
   ], note: "按面馆常见分量" }),
-  label: JSON.stringify({ name: "Tesco 希腊酸奶", per_100g: { kcal: 120, protein: 5, fat: 0, carb: 9 },
+  label: JSON.stringify({ name: "Tesco Greek Style Yogurt", zh: "Tesco 希腊酸奶", per_100g: { kcal: 120, protein: 5, fat: 0, carb: 9 },
     portions: [{ label: "整盒", grams: 500 }, { label: "一份", grams: 150 }], default_portion: "一份",
     pack_grams: 500, pack_kcal: 600, note: "蛋白脂肪实读", read: { kcal: true, protein: true, fat: false, carb: true },
     search: "Tesco Greek Style Yogurt 500g", barcode: null }),
+  // What the one-key photo prompt returns: a classified wrapper around the two shapes above
+  photo: (kind, extra = {}) => JSON.stringify({ kind, package: kind === "package" ? { ...JSON.parse(MOCK.label), ...extra } : null,
+    items: kind === "meal" ? JSON.parse(MOCK.meal).items : [], note: "" }),
   web: JSON.stringify({ found: true, matched_name: "Tesco Greek Style Natural Yogurt 500G",
     per_100g: { kcal: 120, protein: 5, fat: 9.6, carb: 3.9, fiber: 0 }, pack_grams: 500, source: "https://www.tesco.com/x" }),
   off: { status: 1, product: { code: "5057753936686", product_name: "Seeded Batch Loaf", brands: "Tesco",
