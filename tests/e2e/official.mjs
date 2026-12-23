@@ -48,7 +48,7 @@ const cases = {
     let p = await shoot("fill", label, web(per(216, 3.4, 11, 24.2)));
     if (await st(p) !== "filled" || await nums(p) !== "216/3.4/11/24.2") fail("fill: " + await box(p) + await nums(p));
     p = await shoot("guess", label, web(per(210, 4, 10.5, 24), { level: "estimate", source: null }));
-    if (await st(p) !== "est" || await nums(p) !== "216/4/10.5/24.2" || await p.locator("[data-dper].est").count() !== 2) fail("guess: " + await box(p) + await nums(p));
+    if (await st(p) !== "est" || await nums(p) !== "216/4.2/11/24.2" || await p.locator("[data-dper].est").count() !== 2) fail("guess: " + await box(p) + await nums(p));
     p = await shoot("offline", label, null);
     const v = (await nums(p)).split("/").map(Number);
     if (await st(p) !== "none" || v.some(x => !(x > 0))) fail("offline: numbers missing " + v + await box(p));

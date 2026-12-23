@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atwaterWarn, compareSpecs, judgeWeb, restate, scanChecks, validateFoodSpec, webCheck, wrongColumn } from "../../src/lib/checks.js";
+import { atwaterWarn, compareSpecs, fitPer, judgeWeb, restate, scanChecks, validateFoodSpec, webCheck, wrongColumn } from "../../src/lib/checks.js";
 
 const per = (kcal, protein, fat, carb) => ({ kcal, protein, fat, carb });
 
@@ -66,9 +66,10 @@ describe("judgeWeb (check against the shop's own page)", () => {
     expect(judgeWeb(per(213, 3.3, 11.2, 24), web(slices))).toMatchObject({ state: "same", fields: [] });
   });
   it("replaces a wrong column, but keeps a plausible label that merely differs", () => {
-    const j = judgeWeb(per(316, 5, 16.2, 35.6), web(slices));
+    const j = judgeWeb(per(316, 5, 16.2, 35.6), web(slices, { portion: 147 }));
     expect(j).toMatchObject({ state: "used", per: slices });
     expect(j.why).toMatch(/每份/);
+    expect(judgeWeb(per(316, 5, 16.2, 35.6), web(slices), { grams: [147] }).state).toBe("used");
     expect(judgeWeb(per(240, 3.4, 14, 24.2), web(slices))).toMatchObject({ state: "diff", fields: [], per: per(240, 3.4, 14, 24.2) });
   });
   it("fills only what was not read", () => {
@@ -78,9 +79,43 @@ describe("judgeWeb (check against the shop's own page)", () => {
   it("takes the whole table when filling the gap makes the read numbers contradict each other", () => {
     expect(judgeWeb(per(120, 5, 7.1, 9), web(per(120, 5, 9.6, 3.9), { fiber: 0 }), { unread: ["fat"] })).toMatchObject({ state: "used", per: per(120, 5, 9.6, 3.9) });
   });
+  it("a common factor alone proves nothing: dry vs cooked, or the site's own per-serving column", () => {
+    const pasta = per(350, 12, 2.2, 70), cooked = web(per(150, 5.1, 1, 30), { fiber: 0 });
+    expect(judgeWeb(pasta, cooked)).toMatchObject({ state: "diff", fields: [], per: pasta });
+    const cereal = per(375, 11, 8, 60), serving = web(per(150, 4.4, 3.2, 24), { fiber: 0, portion: 40 });
+    expect(judgeWeb(cereal, serving)).toMatchObject({ state: "diff", per: cereal });
+    expect(judgeWeb(cereal, serving, { crowd: true })).toMatchObject({ state: "diff", per: cereal });
+    expect(judgeWeb(cereal, { ...serving, portion: null }, { pack_grams: 500, pack_kcal: 1875, grams: [250] }).state).toBe("diff");
+  });
   it("replaces numbers that contradict themselves, unless the shop prints the same ones", () => {
-    expect(judgeWeb(per(215, 3.4, 1.2, 24.2), web(slices), { bad: true })).toMatchObject({ state: "used", per: slices });
-    expect(judgeWeb(slices, web(slices), { bad: true }).state).toBe("same");
+    const misread = per(215, 3.4, 1.2, 24.2);
+    expect(judgeWeb(misread, web(slices))).toMatchObject({ state: "used", per: slices });
+    expect(judgeWeb(misread, web(slices, { level: "database" }))).toMatchObject({ state: "used", per: slices });
+    expect(judgeWeb(misread, web(per(260, 4, 13, 28.6), { level: "database" })).state).toBe("diff");
+    expect(judgeWeb(per(334, 14, 3.5, 48), web(per(334, 14, 3.5, 48), { fiber: 27 })).state).toBe("same");
+  });
+  it("never lets an estimate change a number that was read (fibre, polyols, a pack weighed raw)", () => {
+    const e = p => web(p, { level: "estimate", fiber: 0 });
+    for (const [label, est] of [[per(334, 14, 3.5, 48), per(356, 10, 2, 67)], [per(239, 0, 0, 97.5), per(390, 0, 0, 97)]])
+      expect(judgeWeb(label, e(est))).toMatchObject({ state: "unverified", fields: [], per: label });
+    const meat = per(161, 24, 5.5, 3.5), raw = { pack_grams: 230, pack_kcal: 296 };
+    expect(judgeWeb(meat, e(per(180, 20, 8, 6)), raw).per).toEqual(meat);
+    expect(judgeWeb(meat, web(per(190, 20, 9, 7), { level: "database", fiber: 0 }), raw).per).toEqual(meat);
+  });
+  it("uses the printed pack energy as proof only when the shop's numbers pass it", () => {
+    const o = { pack_grams: 350, pack_kcal: 750 };
+    expect(judgeWeb(per(270, 7.6, 5.7, 45.5), web(slices), o)).toMatchObject({ state: "used", per: slices });
+    expect(judgeWeb(per(270, 7.6, 5.7, 45.5), web(slices), { ...o, pack_kcal: 400 }).state).toBe("diff");
+  });
+  it("keeps what he typed, whatever comes back", () => {
+    const mine = per(330, 5, 16.2, 35.6), o = { typed: true, crowd: true, grams: [147] };
+    expect(judgeWeb(mine, web(slices, { portion: 147 }), o)).toMatchObject({ state: "diff", fields: [], per: mine });
+    expect(judgeWeb(per(330, 5, 16.2, 9), web(slices), { typed: true, unread: ["carb"] }).per).toMatchObject({ kcal: 330, protein: 5, fat: 16.2 });
+  });
+  it("is stricter for vegetables: 18 and 26 kcal are not the same", () => {
+    expect(judgeWeb(per(18, 0.9, 0.2, 3.9), web(per(26, 1.1, 0.5, 3.6))).state).toBe("diff");
+    expect(judgeWeb(per(26, 0.5, 0.4, 4.9), web(per(33, 0.6, 0.5, 6.1))).state).toBe("diff");
+    expect(judgeWeb(per(33, 0.6, 0.5, 6), web(per(32, 0.6, 0.5, 6.1))).state).toBe("same");
   });
   it("trusts the shop over crowd-entered numbers, but another database only on request", () => {
     expect(judgeWeb(per(240, 3.4, 14, 24.2), web(slices), { crowd: true })).toMatchObject({ state: "used", per: slices });
@@ -94,8 +129,17 @@ describe("judgeWeb (check against the shop's own page)", () => {
   it("uses a same-kind estimate only for what is missing, and keeps the printed kcal when the rest is wrong", () => {
     const e = web(slices, { level: "estimate" });
     expect(judgeWeb(per(240, 3.4, 14, 24.2), e)).toMatchObject({ state: "unverified", fields: [] });
-    expect(judgeWeb(per(240, 3.4, 2, 24.2), e, { unread: ["fat"] })).toMatchObject({ state: "est", fields: ["fat"], per: per(240, 3.4, 11, 24.2) });
-    expect(judgeWeb(per(236.5, 1, 1, 1), e, { bad: true }).per).toEqual(per(236.5, 3.7, 12.1, 26.6));
+    expect(judgeWeb(per(240, 3.4, 2, 24.2), e, { unread: ["fat"] })).toMatchObject({ state: "est", fields: ["fat"], per: per(240, 3.4, 13.7, 24.2) });
+  });
+  it("what it fills in adds up with what was read", () => {
+    const three = ["protein", "fat", "carb"], sum = p => 4 * p.protein + 9 * p.fat + 4 * p.carb;
+    const a = judgeWeb(per(120, 2, 5, 14), web(slices, { level: "estimate" }), { unread: three }).per;
+    expect(a.kcal).toBe(120); expect(Math.abs(sum(a) - 118)).toBeLessThan(4);
+    const b = judgeWeb(per(216, 8, 10, 32), web(per(317, 5, 16.2, 35.6), { level: "database" }), { unread: three });
+    expect(b.per.kcal).toBe(216); expect(Math.abs(sum(b.per) - 210)).toBeLessThan(6);
+    const only = web(per(42, 2.1, 1.6, 4.7), { level: "database", miss: three });
+    expect(judgeWeb(per(250, 8, 10, 32), only, { unread: ["kcal", ...three] })).toMatchObject({ state: "filled", fields: ["kcal"], per: per(42, 2.1, 1.6, 4.7) });
+    expect(fitPer(per(83, 0, 0, 0), three, per(85, 0.1, 0, 2.6))).toEqual(per(83, 0.1, 0, 2.5));   // wine: the energy is in the alcohol
   });
   it("keeps the numbers when nothing came back", () => {
     expect(judgeWeb(slices, null)).toMatchObject({ state: "none", per: slices });

@@ -1,6 +1,7 @@
-import { GENERIC, matchScore } from "./generic.js";
+import { GENERIC, loadGeneric, matchScore } from "./generic.js";
+import { amountReads, gramsFor } from "./lib/amount.js";
 import { typicalItem, typicalMeal } from "./lib/guess.js";
-import { MAX_KCAL, MAX_NAME, esc, newId, normName } from "./lib/util.js";
+import { MAX_G, MAX_KCAL, MAX_NAME, esc, newId, normName } from "./lib/util.js";
 import { openMealSheet } from "./results.js";
 import { closeSheet, openPickerHelpSheet, openSheet, showUndoToastMulti, tsNote } from "./sheets.js";
 import { entryTs, setFlash } from "./state.js";
@@ -50,34 +51,37 @@ export function fbLog() {
 }
 
 /* ── 文字描述：不靠 AI，按食物库拆 ── */
-var NUM = { "一": 1, "两": 2, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "半": 0.5 };
+function pools() { return [allFoods(), GENERIC ? GENERIC.map(named) : []]; }
+/* 名字或别名完全一样的最准，两个库都先找一遍；都没有才接受「包含」（「黄瓜」不能先撞上他存过的黄瓜酱卷） */
 function best(q) {
-  var pool = [allFoods(), GENERIC ? GENERIC.map(named) : []];
-  for (var i = 0; i < pool.length; i++) {
-    var hit = pool[i].map(function (f) { return { f: f, s: matchScore(f, q) }; }).filter(function (x) { return x.s >= 0 && x.s <= 3; })
-      .sort(function (a, b) { return a.s - b.s || a.f.name.length - b.f.name.length; })[0];
-    if (hit) return hit.f;
-  }
-  return null;
+  var hits = [];
+  pools().forEach(function (pool, i) {
+    pool.forEach(function (f) { var s = matchScore(f, q); if (s >= 0 && s <= 3) hits.push({ f: f, s: s, i: i }); });
+  });
+  hits.sort(function (a, b) { return (a.s ? 1 : 0) - (b.s ? 1 : 0) || a.i - b.i || a.s - b.s || a.f.name.length - b.f.name.length; });
+  return hits.length ? hits[0].f : null;
 }
 /* 每一样都找得到才返回一餐，有一样找不到就给 null（只估一半会低很多，不如按平时那一餐估） */
 export function localMeal(text) {
   var parts = String(text).split(/[，,、；;。+＋\n]|还有|加上|和|加/).map(function (x) { return x.trim(); }).filter(Boolean), items = [];
   for (var i = 0; i < parts.length; i++) {
-    var m = parts[i].match(/^(\d+(?:\.\d+)?|[一两二三四五六半])?\s*(g|克|个|碗|份|盘|片|杯|罐|瓶|盒|包|块|勺|根)?\s*(.+)$/i), q = m && normName(m[3]) ? m[3].trim().toLowerCase() : "";
-    var f = q.length > 1 ? best(q) : null;
+    var f = null, m = null, reads = amountReads(parts[i]);
+    for (var j = 0; j < reads.length && !f; j++) { m = reads[j]; f = normName(m.q).length > 1 ? best(m.q.toLowerCase()) : null; }
     if (!f) return null;
-    var n = m[1] ? NUM[m[1]] || Number(m[1]) : 1, dp = f.portions.find(function (p) { return p.label === f.default_portion; }) || f.portions[0] || { grams: 100 };
-    var g = /^(g|克)$/i.test(m[2] || "") ? n : dp.grams * Math.min(n, 10);
-    items.push({ name: f.name, zh: "", grams: Math.max(1, Math.round(g)), per_100g: f.per_100g, portions: f.portions.slice(0, 4) });
+    var g = Math.min(MAX_G, Math.max(1, Math.round(gramsFor(f, m))));
+    items.push({ name: f.name, zh: "", grams: g, per_100g: f.per_100g, portions: f.portions.slice(0, 4) });
   }
   return items.length ? { items: items, note: "" } : null;
 }
 /* 文字、语音估算没成：库里都找得到就按库里的拆，否则按平时那一餐估 */
 export function textFallback(text, why, ts, retry) {
-  var meal = localMeal(text);
-  if (!meal) { openFailSheet({ why: why, kind: "meal", ts: ts, name: text, retry: retry }); return; }
-  meal.ts = ts; meal.src = "text";
-  meal.fail = "AI 没用上（" + why + "），下面是按你存过的食物和通用食物库估的，份量按常见的一份，可以改。";
-  openMealSheet(meal);
+  /* 通用食物库还没下载好就等一下（最多 3 秒）：没有它，简单的食物会认错 */
+  var ready = GENERIC ? Promise.resolve() : Promise.race([loadGeneric().catch(function () {}), new Promise(function (ok) { setTimeout(ok, 3000); })]);
+  ready.then(function () {
+    var meal = localMeal(text);
+    if (!meal) { openFailSheet({ why: why, kind: "meal", ts: ts, name: text, retry: retry }); return; }
+    meal.ts = ts; meal.src = "text";
+    meal.fail = "AI 没用上（" + why + "），下面是按你存过的食物和通用食物库估的，份量按常见的一份，可以改。";
+    openMealSheet(meal);
+  });
 }

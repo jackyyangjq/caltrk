@@ -29,6 +29,14 @@ describe("aiParseFood", () => {
     expect(f(0, false)).toBe(7.1);
     expect(f(0, true)).toBe(0);
   });
+  it("keeps the zeros of a zero-calorie drink, and does not split alcohol over protein and fat", () => {
+    const p = (name, per_100g, o) => aiParseFood(JSON.stringify({ name, per_100g, ...o }));
+    expect(p("Coca-Cola Zero", { kcal: 0.3, protein: 0, fat: 0, carb: 0 })).toMatchObject({ blank: false, per_100g: { kcal: 0, protein: 0, fat: 0, carb: 0 } });
+    expect(p("Tesco Mystery Bar", { kcal: null, protein: null, fat: null, carb: null }).blank).toBe(true);
+    const wine = p("Merlot", { kcal: 83, protein: 0, fat: 0, carb: 2.6 }, { alcohol: 13, read: { kcal: true } }).per_100g;
+    expect(wine.protein + wine.fat).toBeLessThan(0.5);
+    expect(completePer({ kcal: 83 }, 12).per).toEqual({ kcal: 83, protein: 0, fat: 0, carb: 0 });
+  });
   it("falls back to a 100 g portion and treats missing `read` as all unread", () => {
     const s = aiParseFood(JSON.stringify({ name: "x", per_100g: good.per_100g }));
     expect(s.portions).toEqual([{ label: "100 g", grams: 100 }]);

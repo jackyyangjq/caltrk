@@ -95,11 +95,12 @@ var LABEL_FORMAT = '{"name":"英文名","zh":"中文名","per_100g":{"kcal":0,"p
   '"note":"给用户看的一句中文：哪些数字是标签实读、哪些是估算，不要写字段名",' +
   '"read":{"kcal":true,"protein":true,"fat":true,"carb":true},' +
   '"search":"用包装上的原文写：品牌 产品全名 规格（如 Tesco Strawberry Compote with Granola and Greek Style Yogurt 180g），供上网查",' +
-  '"barcode":"照片里看得清的条形码数字，看不到就用null"}';
+  '"barcode":"照片里看得清的条形码数字，看不到就用null",' +
+  '"alcohol":酒精度(%vol，不是酒就写0)}';
 var LABEL_RULES = "多张照片是同一个食物的不同面（外包装/成分表），合并成一条；per_100g 全部用每100克数值；" +
   "per_100g 只取标签上「每100克」那一列，不要取「每份」那一列；脂肪取总脂肪那一行（不是其中的饱和脂肪），碳水取总碳水那一行（不是其中的糖）；" +
   "标签只给千焦(kJ)时除以4.184换成kcal；pack_grams 和 pack_kcal 必须对应同一份量，照抄标签不要换算；" +
-  "看不清或没有的字段按同类食物估算并在 note 里说明，同时在 read 里把这个字段标成 false（只有在标签上清楚读到的才标 true）；" +
+  "看不清或没有的字段按同类食物估算并在 note 里说明，同时在 read 里把这个字段标成 false（只有在标签上清楚读到的才标 true）；0 只用在真的是 0 的东西（零卡饮料、水），估不出来写 null；" +
   "portions 给1-3个常用份量（整包/一份/半盒等，label 用中文，含克数）；只看得到条形码、看不出是什么食物时 name 和 zh 写空字符串。";
 var MEAL_FORMAT = '{"name":"英文名","zh":"中文名","grams":0,"per_100g":{"kcal":0,"protein":0,"fat":0,"carb":0},' +
   '"portions":[{"label":"小碗","grams":0},{"label":"中碗","grams":0},{"label":"大碗","grams":0}]}';
@@ -353,7 +354,7 @@ export function aiRunPhotos(kind, cont) {
     var r = aiParsePhoto(txt);
     if (r && kind && r.kind !== kind) r = null;
     /* 名字和数一样都没有，也没有条形码可查：等于没认出来 */
-    if (r && r.kind === "package" && !r.food.name && r.food.unread.length === 4 && !r.food.per_100g.kcal && !(shot.barcode || r.food.barcode)) r = null;
+    if (r && r.kind === "package" && !r.food.name && r.food.blank && !(shot.barcode || r.food.barcode)) r = null;
     if (!r) { failed("AI 没看出这是什么，换张更清楚的照片多半就行"); return; }
     if (r.kind === "meal") { r.meal.src = "photo"; r.meal.shot = shot; r.meal.ts = shot.ts; openMealSheet(r.meal); return; }
     readPackage(r.food, content, res, shot);
@@ -364,11 +365,11 @@ var TYPICAL_PER = { kcal: 250, protein: 8, fat: 10, carb: 32 };
 /* 包装食品：结果面板先出来，去官网核对（official.js）和可选的 Opus 复核在后台做，做完更新面板（v2.9） */
 function readPackage(spec, content, res, shot) {
   var barcode = shot.barcode || spec.barcode;   /* 手机上从照片读出来的（或扫过的）比模型读的可靠 */
-  if (spec.unread.length === 4 && !spec.per_100g.kcal) spec.per_100g = Object.assign({}, TYPICAL_PER);
+  if (spec.blank) spec.per_100g = Object.assign({}, TYPICAL_PER);
   var oks = validateFoodSpec(spec).oks;
   /* 他刚说过这个码查到的数不对：别再拿同一份数据来补；四个数一个都没读到时例外，那是唯一的来源 */
   var q = { name: spec.name, zh: spec.zh, search: spec.search, pack_grams: spec.pack_grams, barcode: barcode, skipOff: shot.rejected && spec.unread.length < 4 };
-  var p = webLookup(q, res.via), d = openFoodDraft(spec, oks, shot.barcode, shot, p);
+  var p = webLookup(q, res.via), d = openFoodDraft(spec, oks, shot.barcode, shot, p, q, res.via);
   p.then(function (r) {
     draftWebDone(d, r);
     if (AI.model2 !== AI_REVIEW_MODEL || d.saved || d.web.lv === "official") return;   /* 官网查到了同款：不用再花钱让 Opus 复核 */

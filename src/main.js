@@ -6,7 +6,7 @@ import { MAX_G, MAX_NAME, todayStr } from "./lib/util.js";
 import { renameByAi, renameOpen, renameSave } from "./rename.js";
 import { checkStored, storedPast, storedSwitch } from "./official.js";
 import { MEAL_DRAFT, aiResume, aiSwitch, draftDay, draftPortion, draftSave, draftUseFood, draftWebAct, dropDrafts, mealConfirm, mealDel, mealPickPortion, mealRecalc, mealRename } from "./results.js";
-import { lookupBarcode, scanClose, scanLiveStart, scanManualGo, scanPhotoStart, scanSave, scanTorch, scanUseFood, scanWarnRefresh, scanWebAct, setScanDraft } from "./scan.js";
+import { kept, lookupBarcode, scanClose, scanLiveStart, scanManualGo, scanPhotoStart, scanSave, scanTorch, scanUseFood, scanWarnRefresh, scanWebAct, setScanDraft } from "./scan.js";
 import { addEntry, aiEntryPer100, closeSheet, confirmGuess, deleteEntry, elSheet, guessAmount, openAiEntrySheet, openGuessSheet, openOrphanSheet, openPortionSheet, setGuessAmount, showUndoToast } from "./sheets.js";
 import { REVERT_MIN, entryTs, setFlash, setViewDate, setViewDateRaw, syncTopbar, viewDate, viewingToday } from "./state.js";
 import { DB, K, UF_KEY, USER_FOODS, dayComplete, foodById, persist, rawName, reloadDB, setDayComplete, setUserFoods, storeBroken } from "./store.js";
@@ -123,7 +123,7 @@ document.addEventListener("click", function (ev) {
     var e = DB.log.find(function (x) { return x.id === id; });
     if (!e) return;
     if (e.food_id) {
-      if (foodById(e.food_id)) openPortionSheet(e.food_id, id);
+      if (foodById(e.food_id)) openPortionSheet(kept(e.food_id), id);   /* 并掉的重复条目：打开留下的那条，数和份量才是对的 */
       /* 通用食物库还没下载好：等它好了再开，下载不了才当成找不到 */
       else if (/^g-/.test(e.food_id) && !GENERIC) loadGeneric().then(function () {
         if (foodById(e.food_id)) openPortionSheet(e.food_id, id); else openOrphanSheet(e, id);

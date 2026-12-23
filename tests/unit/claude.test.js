@@ -31,7 +31,7 @@ describe("structured output schemas", () => {
   it("describe objects the existing parsers accept", () => {
     const label = { name: "Tesco Greek Yogurt", zh: "Tesco 希腊酸奶", per_100g: { kcal: 120, protein: 5, fat: 9.6, carb: 3.9 },
       portions: [{ label: "一份", grams: 150 }], default_portion: "一份", pack_grams: null, pack_kcal: null, note: "实读",
-      read: { kcal: true, protein: true, fat: true, carb: true }, search: "Tesco Greek Yogurt", barcode: null };
+      read: { kcal: true, protein: true, fat: true, carb: true }, search: "Tesco Greek Yogurt", barcode: null, alcohol: 0 };
     expect(Object.keys(label).sort()).toEqual([...SCHEMA_LABEL.required].sort());
     expect(aiParseFood(JSON.stringify(label)).unread).toEqual([]);
     const meal = { items: [{ name: "Rice (Cooked)", zh: "米饭", grams: 180, per_100g: { kcal: 116, protein: 2.6, fat: 0.3, carb: 25.9 },

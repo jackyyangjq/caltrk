@@ -124,7 +124,8 @@ export function setWebCheck(id, w) {
 }
 function webbed(f) {
   var w = webCheckOf(f.id);
-  return w && w.on && w.now ? Object.assign({}, f, { per_100g: Object.assign({}, f.per_100g, w.now) }) : f;
+  var p = w && (w.on ? w.now : w.inside && w.base);   /* inside：存的时候已经是官网的数，换回去要把原来的盖上来 */
+  return p ? Object.assign({}, f, { per_100g: Object.assign({}, f.per_100g, p) }) : f;
 }
 /* 按食物现在的数重算以前记的那几条。dry：只数有几条会变 */
 export function recalcEntries(id, dry) {

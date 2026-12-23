@@ -6,7 +6,7 @@ import { K4, scanChecks } from "./lib/checks.js";
 import { OFF_FIELDS, completePer, gtinValid, normBarcode, offName, offToSpec } from "./lib/parse.js";
 import { similarFoods } from "./lib/similar.js";
 import { MAX_NAME, esc, todayStr } from "./lib/util.js";
-import { keepWeb, webBox, webJudge, webLookup, webNote, webRefresh, webSwitch } from "./official.js";
+import { keepWeb, webBox, webEst, webJudge, webLookup, webNote, webRefresh, webSwitch } from "./official.js";
 import { elSheet, openPortionSheet, openSheet, showPickerHelp } from "./sheets.js";
 import { entryTs } from "./state.js";
 import { DB, K, UF_KEY, USER_FOODS, allFoods, foodById, persist } from "./store.js";
@@ -215,7 +215,7 @@ export function openScanFailSheet(why) {
 
 /* ── 查询：先本地，再 Open Food Facts ── */
 /* 并掉的重复条目换成留下的那条；留下的那条被他删了，就用手上这条，不能给一个打不开的 id */
-function kept(id) { var to = UF_SAME_AS[id]; return to && foodById(to) ? to : id; }
+export function kept(id) { var to = UF_SAME_AS[id]; return to && foodById(to) ? to : id; }
 export function barcodeLocal(code) {
   var map = DB.settings.barcode_map || {};
   if (map[code] && foodById(map[code])) return kept(map[code]);
@@ -268,7 +268,7 @@ export function setScanDraft(v) { SCAN_DRAFT = v; }
 /* spec.w：没进 Open Food Facts、AI 在网上查到的（openScanMissSheet）。Open Food Facts 是网友录的，常有错：
    有密钥就自动去超市官网核对一遍（v2.9），官网不一样就用官网的 */
 export function openScanResultSheet(spec) {
-  var c = completePer(spec.per_100g), u = spec.ml ? "ml" : "g", ex = spec.extra;
+  var c = completePer(spec.per_100g, spec.extra.alcohol), u = spec.ml ? "ml" : "g", ex = spec.extra;
   if (c) { spec.per_100g = Object.assign({}, spec.per_100g, c.per); spec.est = spec.est || c.miss; }   /* 缺的数按剩下的热量估，标「估」，不留空让他填 */
   spec.base = Object.assign({}, spec.per_100g);
   SCAN_DRAFT = spec;
@@ -305,15 +305,19 @@ function scanLookup(spec) {
   var pack = spec.portions.filter(function (p) { return /整包/.test(p.label); })[0];
   return webLookup({ name: spec.name, barcode: spec.code, pack_grams: pack && !spec.ml ? pack.grams : null, skipOff: true });
 }
-function scanOpts(spec) { return { unread: spec.est.slice(), crowd: true, from: "网友录的数" }; }
+/* 面板里现在的四个数：{ per, est: 哪几个是估的 }；他改过的记在 spec.typed，之后核对只补没有的，不换他填的 */
+function scanNow(spec) {
+  var now = scanReadPer().per, c = completePer(now, spec.extra.alcohol), kept4 = K4.filter(function (k) { return now[k] === spec.per_100g[k]; });
+  if (kept4.length < 4) spec.typed = true;
+  return { per: Object.assign({}, spec.per_100g, c ? c.per : {}), est: K4.filter(function (k) { return c && c.miss.indexOf(k) >= 0 || spec.est.indexOf(k) >= 0 && kept4.indexOf(k) >= 0; }) };
+}
+function scanOpts(spec, est) { return { unread: est, crowd: true, typed: !!spec.typed, extra: spec.extra, from: "网友录的数" }; }
 function scanWebDone(spec, r) {
-  if (spec.saved) return;
-  if (SCAN_DRAFT !== spec) return;
-  var now = scanReadPer().per, touched = K4.some(function (k) { return now[k] !== spec.per_100g[k]; });
-  var w = webJudge(touched ? Object.assign({}, spec.per_100g, completePer(now) ? completePer(now).per : {}) : spec.per_100g, r, touched ? { unread: [], from: "你填的数" } : scanOpts(spec));
-  if (touched && w.on) { w.on = false; w.now = w.base; w.fields = []; w.st = w.lv === "estimate" ? "unverified" : "diff"; }
+  if (spec.saved || SCAN_DRAFT !== spec) return;
+  if (!elSheet.querySelector('[data-bc="' + spec.code + '"] [data-sper]')) return;   /* 面板关了，开着的是别的东西 */
+  var n = scanNow(spec), w = webJudge(n.per, r, scanOpts(spec, n.est));
   spec.web = w;
-  if (w.on) setScanPer(spec, w.now, spec.est.filter(function (k) { return w.st === "est" || w.fields.indexOf(k) < 0; }));
+  if (w.on) setScanPer(spec, w.now, webEst(w));
   webRefresh(w, "scan");
   scanWarnRefresh();
 }
@@ -321,7 +325,11 @@ function setScanPer(spec, per, est) {
   spec.per_100g = Object.assign({}, spec.per_100g, per); spec.est = est;
   K4.forEach(function (k) {
     var el = elSheet.querySelector('[data-sper="' + k + '"]');
-    if (el) { el.value = per[k]; el.classList.toggle("est", est.indexOf(k) >= 0); if (est.indexOf(k) < 0) el.parentNode.firstChild.textContent = el.parentNode.firstChild.textContent.replace("（估）", ""); }
+    if (!el) return;
+    var t = el.parentNode.firstChild, on = est.indexOf(k) >= 0;
+    el.value = per[k];
+    el.classList.toggle("est", on);
+    t.textContent = t.textContent.replace("（估）", "") + (on ? "（估）" : "");
   });
 }
 export function scanWebAct(act) {
@@ -334,7 +342,8 @@ export function scanWebAct(act) {
     spec.p.then(function (r) { scanWebDone(spec, r); });
     return;
   }
-  setScanPer(spec, webSwitch(spec.web, act === "web-use"), []);
+  if (act === "web-use") { var n = scanNow(spec); spec.web.base = n.per; spec.web.est = n.est; if (spec.typed) spec.web.from = "你填的数"; }   /* 换之前面板里是什么，用回来就是什么 */
+  setScanPer(spec, webSwitch(spec.web, act === "web-use"), webEst(spec.web));
   webRefresh(spec.web, "scan");
   scanWarnRefresh();
 }
@@ -362,12 +371,12 @@ export function scanWarnRefresh() {
 export function scanSave() {
   if (!SCAN_DRAFT) return;
   var r = scanReadPer();
-  var full = r.bad ? null : completePer(r.per);
+  var full = r.bad ? null : completePer(r.per, SCAN_DRAFT.extra.alcohol), n = full && scanNow(SCAN_DRAFT);
   if (!full) { scanWarnRefresh(); return; }
   r.per = full.per;
   var warns = scanChecks(r.per, SCAN_DRAFT.extra);
   var spec = SCAN_DRAFT, o = spec.per_100g, edited = K4.some(function (k) { return o[k] !== r.per[k]; }), per = r.per;
-  var est = spec.est.filter(function (k) { return o[k] === r.per[k]; });
+  var est = n.est;
   if (SCAN_DRAFT.extra.fiber != null) per.fiber = SCAN_DRAFT.extra.fiber;
   var nmEl = document.getElementById("in-sname");
   var name = (nmEl && nmEl.value.trim()) || SCAN_DRAFT.name;
@@ -381,7 +390,7 @@ export function scanSave() {
   persist(UF_KEY, USER_FOODS);
   spec.saved = true;
   SCAN_DRAFT = null;
-  keepWeb(f.id, spec.web, per, { p: spec.p, o: scanOpts(spec) });
+  keepWeb(f.id, spec.web, per, { p: spec.p, o: scanOpts(spec, est) });
   openPortionSheet(f.id, null);
 }
 export function scanUseFood(code, foodId) {
@@ -420,7 +429,7 @@ export function openScanMissSheet(code, name, why) {
       w.portion !== 100 && w.pack !== 100 && { label: "100 g", grams: 100 }].filter(Boolean);
     openScanResultSheet({ code: code, name: name || w.name || "Barcode " + code, per_100g: w.per_100g, extra: { fiber: w.fiber || null }, portions: ports, default_portion: ports[0].label, ml: false,
       w: w, est: w.level === "estimate" ? K4.slice() : w.miss, web: { st: w.level === "estimate" ? "est" : "same", lv: w.level, url: w.url, host: w.host, name: w.name, off: w.per_100g, miss: w.miss,
-        base: w.per_100g, now: w.per_100g, on: false, fields: K4.filter(function (k) { return w.level === "estimate" || w.miss.indexOf(k) < 0; }), why: "", from: "网上查到的数", d: todayStr() } });
+        base: w.per_100g, now: w.per_100g, on: false, fields: K4.filter(function (k) { return w.level === "estimate" || w.miss.indexOf(k) < 0; }), why: "", from: "网上查到的数", est: w.level === "estimate" ? K4.slice() : w.miss, d: todayStr() } });
   });
 }
 export function scanManualGo(raw) {

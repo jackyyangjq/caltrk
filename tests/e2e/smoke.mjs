@@ -22,7 +22,7 @@ const part = t => () => new Promise(done => {
   c.stdout.on("data", d => out.push(d)); c.stderr.on("data", d => out.push(d));
   c.on("exit", code => { process.stdout.write(Buffer.concat(out)); if (code) console.log(`FAIL: ${t} exited with ${code}`); done(code === 0); });
 });
-const parts = [walk, ...["./barcode.mjs", "./ai.mjs", "./quick.mjs", "./photo.mjs", "./upgrade.mjs", "./layout.mjs", "./fixes.mjs", "./official.mjs"].map(part)];
+const parts = [walk, ...["./barcode.mjs", "./ai.mjs", "./quick.mjs", "./photo.mjs", "./upgrade.mjs", "./layout.mjs", "./fixes.mjs", "./official.mjs", "./webflow.mjs"].map(part)];
 const ok = [];
 if (process.env.E2E_PARALLEL) ok.push(...await Promise.all(parts.map(p => p())));
 else for (const p of parts) ok.push(await p());

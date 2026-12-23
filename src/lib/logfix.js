@@ -29,6 +29,8 @@ export function recalcOldTo(log, done, list, sameAs, fix, before) {
   function at(p, g) { return { kcal: Math.round(p.kcal * g / 100), protein: r1(p.protein * g / 100), fat: r1(p.fat * g / 100), carb: r1(p.carb * g / 100) }; }
   log.forEach(function (e) {
     var id = e.food_id && (sameAs[e.food_id] || e.food_id), it = list[id];
+    /* 查过一遍之后他又改过的（带 was）：以他改的为准 */
+    if (it && e.was && done.indexOf("re:" + id) >= 0) return;
     if (!it || !(e.grams > 0) || !(done.indexOf("re:" + id) < 0 || (e.ts || "") < before)) return;
     var was = at(it.old, e.grams), g = it.grams && it.grams[e.grams] || e.grams, now = at(fix[id] && fix[id].per_100g || it.old, g);
     /* 老版本算出来的末位偶尔差 0.1 / 1 */

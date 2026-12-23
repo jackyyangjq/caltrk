@@ -85,6 +85,10 @@ export var LOG_FIX = {
     why: "9/18 汤达人：碳水按标签应为每 100 克 50.6，原来读成 60.6，多记 13 克；热量不变。" },
   "mufw9ytx5jkq": { carb: 65.8,
     why: "9/24 汤达人：碳水按标签应为每 100 克 50.6，原来读成 60.6，多记 13 克；热量不变。" },
+  "mw0ynna3g08p": { grams: 367, portion: "367 g", kcal: 580, protein: 30.1, fat: 19.5, carb: 69.7,
+    why: "11/3 中式咖喱鸡饭：成分表按熟重算，整包热好是 367 克，不是 400 克；原来记的是 632 千卡。" },
+  "mw2imcr6z4t8": { grams: 370, portion: "370 g", kcal: 599, protein: 31.5, fat: 27.8, carb: 53.3,
+    why: "11/4 印度咖喱鸡饭：成分表按熟重算，整包热好是 370 克，不是 400 克；原来记的是 648 千卡。" },
   "mv2qiih2nf26": { carb: 65.8,
     why: "10/10 汤达人：碳水按标签应为每 100 克 50.6，原来读成 60.6，多记 13 克；热量不变。" }
 };
@@ -96,7 +100,7 @@ export var LOG_FIX_FIELDS = ["kcal", "protein", "fat", "carb", "grams", "portion
    只换正好等于整包重量的，他用厨房秤称出来的克数不动。新的每 100 克取 UF_FIX 里的。 */
 export var RECALC_BEFORE = "2026-12-24";   /* 这天之前的记录每次都查一遍（导入旧备份时也能改到），之后的只在第一次打开新版时查 */
 export var FOOD_RECALC = {
-  "uf-mtonjb9b": { old: { kcal: 316, protein: 5, fat: 16.2, carb: 35.6 }, why: "Tesco 薯片：原来把「每半包」那一列当成了每 100 克，按官网 216 千卡重算。" },
+  "uf-mtonjb9b": { old: { kcal: 316, protein: 5, fat: 16.2, carb: 35.6 }, grams: { 350: 294, 175: 147 }, why: "Tesco 薯片：原来把「每半包」那一列当成了每 100 克，按官网 216 千卡重算（整包烤好是 294 克）。" },
   "uf-mujkeunx": { old: { kcal: 32, protein: 0.7, fat: 0.3, carb: 7.7 }, why: "草莓：按 Tesco 官网的数重算，主要是碳水 7.7 → 6.1。" },
   "uf-mwoz6szs": { old: { kcal: 39, protein: 1.6, fat: 1.2, carb: 6.5 }, why: "烤蔬菜：扫码数据库热量录错，按 Tesco 官网 48 千卡重算。" },
   "uf-mucs1s7j": { old: { kcal: 18, protein: 0.9, fat: 0.2, carb: 3.9 }, why: "小番茄：原来是估的，按 Tesco 官网 26 千卡重算。" },
@@ -117,7 +121,10 @@ export var FOOD_RECALC = {
   "uf-mvshprgs": { old: { kcal: 236, protein: 18, fat: 18, carb: 0.6 }, grams: { 200: 125 }, why: "马苏里拉：200 克是连水的重量，沥干是 125 克。" },
   "uf-mw8fazal": { old: { kcal: 156, protein: 7.3, fat: 6.8, carb: 15.6 }, grams: { 400: 366 }, why: "提卡马萨拉鸡饭：成分表按熟重算，整包热好是 366 克，不是 400 克。" },
   "uf-mwkzfav5": { old: { kcal: 120, protein: 7.5, fat: 3.2, carb: 15 }, grams: { 400: 364 }, why: "泰式绿咖喱鸡饭：成分表按熟重算，整包热好是 364 克，不是 400 克。" },
-  "uf-mwoyae17": { old: { kcal: 94, protein: 3.4, fat: 1.8, carb: 15.2 }, grams: { 450: 426 }, why: "芝士烤土豆：成分表按熟重算，整包热好是 426 克，不是 450 克。" },
-  "uf-mtojl53j": { old: { kcal: 129, protein: 24.7, fat: 1.9, carb: 2.7 }, grams: { 300: 248 }, why: "提卡烤鸡肉串：成分表按熟重算，整包烤好是 248 克，不是 300 克。" },
-  "uf-mumxk7bc": { old: { kcal: 131, protein: 19.6, fat: 2.7, carb: 6.2 }, grams: { 250: 213 }, why: "甜辣巴沙鱼：成分表按煎熟后算，整包煎好是 213 克，不是 250 克。" }
+  "uf-mwoyae17": { old: { kcal: 94, protein: 3.4, fat: 1.8, carb: 15.2 }, grams: { 450: 426, 225: 213 }, why: "芝士烤土豆：成分表按熟重算，整包热好是 426 克，不是 450 克，一个 213 克。" },
+  "uf-mtojl53j": { old: { kcal: 129, protein: 24.7, fat: 1.9, carb: 2.7 }, grams: { 300: 248, 150: 124 }, why: "提卡烤鸡肉串：成分表按熟重算，整包烤好是 248 克，不是 300 克。" },
+  "uf-mumxk7bc": { old: { kcal: 131, protein: 19.6, fat: 2.7, carb: 6.2 }, grams: { 250: 213 }, why: "甜辣巴沙鱼：成分表按煎熟后算，整包煎好是 213 克，不是 250 克。" },
+  "uf-muybu21r": { old: { kcal: 236, protein: 23.3, fat: 13.1, carb: 5.8 }, grams: { 460: 218 }, why: "BBQ 排骨：成分表按烤好的算，官网半包是 109 克，整包 218 克；460 克是整包生重。" },
+  "uf-mvko5epf": { old: { kcal: 121, protein: 23.2, fat: 3, carb: 0.2 }, grams: { 165: 122 }, why: "大虾：成分表按煎熟后算，整包煎好约 122 克，不是 165 克。" },
+  "uf-mv713v5i": { old: { kcal: 240, protein: 15.8, fat: 16.9, carb: 5.7 }, grams: { 134: 108 }, why: "洋葱猪肉肠：标签上 2 根是 108 克、260 千卡；134 克是 2 根的生重。" }
 };

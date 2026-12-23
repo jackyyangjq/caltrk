@@ -12,12 +12,14 @@ var NUM = { type: "number" }, STR = { type: "string" }, BOOL = { type: "boolean"
 var NUM_OR_NULL = { anyOf: [NUM, { type: "null" }] }, STR_OR_NULL = { anyOf: [STR, { type: "null" }] };
 var PER100 = obj({ kcal: NUM, protein: NUM, fat: NUM, carb: NUM });
 var PORTIONS = { type: "array", items: obj({ label: STR, grams: NUM }) };
+/* 包装上看不到、又估不出来的数可以是 null（0 只留给真的是 0 的东西） */
+var PER100_OR_NULL = obj({ kcal: NUM_OR_NULL, protein: NUM_OR_NULL, fat: NUM_OR_NULL, carb: NUM_OR_NULL });
 /* name 是英文名，zh 是对应的中文名（只用来搜索） */
 export var SCHEMA_LABEL = obj({
-  name: STR, zh: STR, per_100g: PER100, portions: PORTIONS, default_portion: STR,
+  name: STR, zh: STR, per_100g: PER100_OR_NULL, portions: PORTIONS, default_portion: STR,
   pack_grams: NUM_OR_NULL, pack_kcal: NUM_OR_NULL, note: STR,
   read: obj({ kcal: BOOL, protein: BOOL, fat: BOOL, carb: BOOL }),
-  search: STR, barcode: STR_OR_NULL
+  search: STR, barcode: STR_OR_NULL, alcohol: NUM
 });
 var MEAL_ITEMS = { type: "array", items: obj({ name: STR, zh: STR, grams: NUM, per_100g: PER100, portions: PORTIONS }) };
 export var SCHEMA_MEAL = obj({ items: MEAL_ITEMS, note: STR });

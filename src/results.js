@@ -2,7 +2,7 @@ import { aiBusy, aiRunPhotos, setAiShot } from "./ai.js";
 import { atwaterWarn, validateFoodSpec } from "./lib/checks.js";
 import { completePer } from "./lib/parse.js";
 import { MAX_G, MAX_NAME, dayLabel, esc, newId, normName, todayStr } from "./lib/util.js";
-import { keepWeb, webBox, webJudge, webLookup, webNote, webRefresh, webSwitch } from "./official.js";
+import { keepWeb, webBox, webEst, webJudge, webLookup, webNote, webRefresh, webSwitch } from "./official.js";
 import { barcodeLocal, suggestHtml } from "./scan.js";
 import { addEntry, buildEntry, closeSheet, elSheet, openPortionSheet, openSheet, showInfoToast, showUndoToast, showUndoToastMulti, tsNote } from "./sheets.js";
 import { entryTs, setFlash } from "./state.js";
@@ -57,8 +57,9 @@ export function aiResume() { if (FOOD_DRAFT) drawFoodDraft(); else if (MEAL_DRAF
 function zhOf(d) { return d.zh && normName(d.name) === normName(d.name0) ? d.zh : ""; }
 
 /* ── 包装食品 ── */
-/* p：正在进行的官网核对（official.js webLookup 的 Promise）。返回这份草稿，查完由 draftWebDone 接着改 */
-export function openFoodDraft(spec, oks, barcode, shot, p) {
+/* p：正在进行的官网核对（official.js webLookup 的 Promise），q、via 是它查的内容和用的哪家（「再查一次」照用）。
+   返回这份草稿，查完由 draftWebDone 接着改 */
+export function openFoodDraft(spec, oks, barcode, shot, p, q, via) {
   MEAL_DRAFT = null;
   var i = spec.portions.findIndex(function (x) { return x.label === spec.default_portion; });
   var d = FOOD_DRAFT = {
@@ -66,33 +67,52 @@ export function openFoodDraft(spec, oks, barcode, shot, p) {
     name: spec.name, name0: spec.name, zh: spec.zh || "", per: Object.assign({}, spec.per_100g), read: Object.assign({}, spec.per_100g),
     est: spec.unread.slice(), blank: spec.unread.length === 4,   /* est：没读到、是估的；查到了就换掉 */
     portions: spec.portions, sel: Math.max(0, i), grams: null, touched: {}, over: {},
-    pack_grams: spec.pack_grams, pack_kcal: spec.pack_kcal, web: { st: "busy" }, p: p,
-    q: { name: spec.name, zh: spec.zh, search: spec.search, pack_grams: spec.pack_grams, barcode: barcode },   /* 「再查一次」用 */
+    pack_grams: spec.pack_grams, pack_kcal: spec.pack_kcal, web: { st: "busy" }, p: p, q: q, via: via, extra: { alcohol: spec.alcohol },
     warns: [], oks: oks, note: spec.note || "", barcode: barcode || null
   };
   drawFoodDraft();
   return d;
 }
-function packBad(d) { return validateFoodSpec({ per_100g: d.per, pack_grams: d.pack_grams, pack_kcal: d.pack_kcal }).warns.some(function (x) { return /整包/.test(x); }); }
-function webOpts(d) { return { unread: d.est.slice(), packBad: packBad(d), from: "标签上的数" }; }
+function webOpts(d) {
+  return { unread: d.est.slice(), typed: K4.some(function (k) { return d.touched[k[0]] && d.est.indexOf(k[0]) < 0; }), extra: d.extra,
+           pack_grams: d.pack_grams, pack_kcal: d.pack_kcal, grams: d.portions.map(function (p) { return p.grams; }), from: "标签上的数" };
+}
+/* 名字在查的时候改过：那次查的是另一样东西（按条形码查到的不算） */
+function renamed(d) { return !!d.touched.name && !!d.name && normName(d.name) !== normName(d.q.name); }
+function lookAgain(d) {
+  d.q = Object.assign({}, d.q, { name: d.name }, renamed(d) ? { search: "", zh: "" } : {});
+  d.p = webLookup(d.q, d.via);
+  return d.p;
+}
+function draftAgain(d) {
+  d.web = { st: "busy" };
+  webRefresh(d.web, "draft");
+  lookAgain(d).then(function (r) { draftWebDone(d, r); });
+}
 /* 官网核对完。r = webLookup 的结果；这份草稿可能已经关掉了（照样改，「接着弄」时看得到），已经存了的由 keepWeb 接手 */
 export function draftWebDone(d, r) {
   if (d.saved) return;
+  var nm = document.getElementById("in-dname");
+  if (renamed(d) && !(d.q.barcode && (!d.q.name || r.w && r.w === r.off))) {
+    if (!nm || document.activeElement !== nm) { draftAgain(d); return; }
+    d.web = { st: "none", err: "查的是改名前的「" + d.q.name + "」" };   /* 名字还在改：等他改完自己点，不拿半截名字去查 */
+    webRefresh(d.web, "draft");
+    return;
+  }
   if (d.blank && r.off) {   /* 只拍到条形码：名字和份量也用查到的那条 */
     if (!d.touched.name && !d.name) d.name = d.name0 = r.off.name;
     if (d.grams == null) { d.portions = r.off.portions; d.sel = Math.max(0, d.portions.findIndex(function (x) { return x.label === r.off.default_portion; })); }
   } else if (!d.name && r.w && r.w.name) d.name = d.name0 = r.w.name;
   var w = webJudge(d.per, r, webOpts(d));
-  if (Object.keys(d.touched).some(function (k) { return k !== "name"; }) && w.fields.length === 4 && w.st === "used") { w.on = false; w.now = w.base; w.fields = []; w.st = "diff"; w.from = "你填的数"; }
   d.web = w;
-  if (w.on) setDraftPer(d, w.now, w.st === "est" ? w.fields : d.est.filter(function (k) { return w.fields.indexOf(k) < 0; }));
+  if (w.on) setDraftPer(d, w.now, webEst(w));
   if (FOOD_DRAFT !== d) return;
-  var nm = document.getElementById("in-dname");
+  renderAiMod();                       /* 「还没存」那行 */
+  if (!document.getElementById("draft-sug")) return;   /* 面板关着：「接着弄」时按新的数重画 */
   if (nm && !nm.value) nm.value = d.name;
   document.getElementById("draft-sug").innerHTML = draftSug(d);
   webRefresh(w, "draft");
   draftRefresh();
-  renderAiMod();
 }
 function setDraftPer(d, per, est) {
   d.per = Object.assign({}, per); d.read = Object.assign({}, per); d.est = est; d.over = {};
@@ -110,14 +130,13 @@ function setDraftPer(d, per, est) {
 export function draftWebAct(act) {
   var d = FOOD_DRAFT;
   if (!d || !d.web) return;
-  if (act === "web-again") {
-    d.web = { st: "busy" };
-    webRefresh(d.web, "draft");
-    d.p = webLookup(Object.assign({}, d.q, { name: d.name }));
-    d.p.then(function (r) { draftWebDone(d, r); });
-    return;
+  if (act === "web-again") { draftAgain(d); return; }
+  if (act === "web-use") {   /* 换之前面板里是什么，用回来就是什么（他可能又手改过） */
+    var c = completePer(d.per, d.extra.alcohol);
+    if (c) { d.web.base = c.per; d.web.est = d.est.concat(c.miss); }
+    if (webOpts(d).typed) d.web.from = "你填的数";
   }
-  setDraftPer(d, webSwitch(d.web, act === "web-use"), []);
+  setDraftPer(d, webSwitch(d.web, act === "web-use"), webEst(d.web));
   webRefresh(d.web, "draft");
   draftRefresh();
 }
@@ -132,7 +151,8 @@ function draftGrams(d) { return d.grams != null ? d.grams : d.portions[d.sel].gr
 function draftWarns(d) {
   var ok = K4.every(function (k) { return d.per[k[0]] != null; }), over = Object.keys(d.over).length;
   var w = ok ? validateFoodSpec({ per_100g: d.per, pack_grams: d.pack_grams, pack_kcal: d.pack_kcal }).warns.filter(function (x) { return !/碳蛋脂/.test(x); }) : [];
-  var a = over ? "有数字超出范围（每 100 g 热量不超过 900，其余不超过 100）" : !ok ? "空着的数，存的时候按剩下的热量估一个" : atwaterWarn(d.per, "每 100 g ");
+  var a = over ? "有数字超出范围（每 100 g 热量不超过 900，其余不超过 100）" : !ok ? "空着的数，存的时候按剩下的热量估一个" : atwaterWarn(d.per, "每 100 g ", d.extra);
+  if (d.per.kcal === 0 && d.est.indexOf("kcal") >= 0) w.push("热量估的是 0：不是零卡的东西就改一下");
   return d.warns.concat(w, a ? [a] : []);
 }
 function drawFoodDraft() {
@@ -215,9 +235,10 @@ export function draftSave(log) {
   if (!d) return;
   var nm = document.getElementById("in-dname");
   if (!d.name) { if (nm) { nm.classList.add("bad"); nm.focus(); } return; }
-  var full = Object.keys(d.over).length ? null : completePer(d.per);
+  var full = Object.keys(d.over).length ? null : completePer(d.per, d.extra.alcohol);
   if (!full) { draftRefresh(); return; }
-  if (full.miss.length) d.per = full.per;   /* 空着的按剩下的热量估一个，不拦着他 */
+  if (full.miss.length) { d.per = full.per; d.est = d.est.concat(full.miss); }   /* 空着的按剩下的热量估一个，不拦着他 */
+  if (d.web.st === "busy" && renamed(d)) lookAgain(d);   /* 正在查的是改名前的那样东西：按存下的名字另查 */
   var g = draftGrams(d);
   if (log && !(g > 0)) return;
   var edited = K4.some(function (k) { return d.per[k[0]] !== d.read[k[0]]; }), w = draftWarns(d);

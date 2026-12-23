@@ -2,9 +2,10 @@ import { atwaterWarn } from "./checks.js";
 import { tidyName } from "./names.js";
 import { MAX_G, MAX_NAME } from "./util.js";
 
-/* 四个数缺了哪个就按剩下的热量补一个（v2.9：缺一个数不再整条作废）。返回 { per, miss: 补出来的字段 }；一个都没有给 null */
+/* 四个数缺了哪个就按剩下的热量补一个（v2.9：缺一个数不再整条作废）。返回 { per, miss: 补出来的字段 }；一个都没有给 null。
+   alcohol：每 100 g 的酒精克数，它的热量（每克 7）先扣掉，不算到碳蛋脂头上 */
 var KC = { protein: 4, fat: 9, carb: 4 }, SHARE = { protein: 0.2, fat: 0.35, carb: 0.45 };
-export function completePer(raw) {
+export function completePer(raw, alcohol) {
   if (!raw || typeof raw !== "object") return null;
   function num(x, hi) { var v = x == null || x === "" ? NaN : Number(x); return isFinite(v) && v >= 0 && v <= hi ? Math.round(v * 10) / 10 : null; }
   var per = { kcal: num(raw.kcal, 900), protein: num(raw.protein, 100), fat: num(raw.fat, 100), carb: num(raw.carb, 100) }, ms = ["protein", "fat", "carb"];
@@ -12,7 +13,7 @@ export function completePer(raw) {
   if (miss.length === 4) return null;
   var known = ms.reduce(function (t, k) { return t + (per[k] || 0) * KC[k]; }, 0);
   if (per.kcal == null) { if (lost.length) return null; per.kcal = known; }
-  var left = Math.max(0, per.kcal - known), share = lost.reduce(function (t, k) { return t + SHARE[k]; }, 0);
+  var left = Math.max(0, per.kcal - known - 7 * (alcohol || 0)), share = lost.reduce(function (t, k) { return t + SHARE[k]; }, 0);
   lost.forEach(function (k) { per[k] = Math.min(100, Math.round(left * SHARE[k] / share / KC[k] * 10) / 10); });
   per.kcal = Math.round(per.kcal);
   return { per: per, miss: miss };
@@ -62,10 +63,11 @@ export function aiParsePhoto(txt) {
 export function aiParseFood(txt) {
   var o = jsonIn(txt);
   if (!o || typeof o.name !== "string" || !(o.name.trim() || o.per_100g)) return null;
-  /* 没读到的数它有时填 0：当成没有，按剩下的热量估 */
-  var raw = Object.assign({}, o.per_100g);
-  ["kcal", "protein", "fat", "carb"].forEach(function (k) { if (!(o.read && o.read[k] === true) && !(Number(raw[k]) > 0)) raw[k] = null; });
-  var c = completePer(raw) || { per: { kcal: 0, protein: 0, fat: 0, carb: 0 }, miss: ["kcal", "protein", "fat", "carb"] };   /* 一个数都没有：先占位，后面按名字去查 */
+  var raw = Object.assign({}, o.per_100g), abv = Number(o.alcohol), alc = abv > 0 && abv <= 80 ? Math.round(abv * 7.9) / 10 : 0;   /* 酒精度 % → 每 100 ml 的克数 */
+  /* 没读到的数它有时填 0：当成没有，按剩下的热量估。认出了是什么、热量也明说是 0 的（零度可乐、水）不算 */
+  var zero = o.name.trim() && raw.kcal != null && raw.kcal !== "" && Number(raw.kcal) >= 0 && Number(raw.kcal) <= 5;
+  if (!zero) ["kcal", "protein", "fat", "carb"].forEach(function (k) { if (!(o.read && o.read[k] === true) && !(Number(raw[k]) > 0)) raw[k] = null; });
+  var got = completePer(raw, alc), c = got || { per: { kcal: 0, protein: 0, fat: 0, carb: 0 }, miss: ["kcal", "protein", "fat", "carb"] };   /* 一个数都没有：先占位，后面按名字去查 */
   var ports = Array.isArray(o.portions) ? o.portions.filter(function (x) {
     return x && typeof x.label === "string" && Number(x.grams) > 0 && Number(x.grams) <= 2000;
   }).slice(0, 3).map(function (x) { return { label: String(x.label).slice(0, 12), grams: Math.round(Number(x.grams)) }; }) : [];
@@ -75,7 +77,7 @@ export function aiParseFood(txt) {
   function optNum(x, lo, hi) { x = Number(x); return (isFinite(x) && x >= lo && x <= hi) ? x : null; }
   return { name: cleanStr(tidyName(o.name), MAX_NAME), zh: cleanStr(o.zh, MAX_NAME), per_100g: c.per,
            portions: ports, default_portion: dp, note: String(o.note || "").slice(0, 120),
-           pack_grams: optNum(o.pack_grams, 1, 5000), pack_kcal: optNum(o.pack_kcal, 1, 10000),
+           pack_grams: optNum(o.pack_grams, 1, 5000), pack_kcal: optNum(o.pack_kcal, 1, 10000), alcohol: alc, blank: !got,
            unread: ["kcal", "protein", "fat", "carb"].filter(function (k) { return c.miss.indexOf(k) >= 0 || !(o.read && o.read[k] === true); }),
            search: String(o.search || "").replace(/\s+/g, " ").trim().slice(0, 120),
            barcode: /^\d{8,14}$/.test(String(o.barcode || "").replace(/\s/g, "")) ? String(o.barcode).replace(/\s/g, "") : null };
