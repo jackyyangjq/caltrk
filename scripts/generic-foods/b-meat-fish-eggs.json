@@ -1,6 +1,7 @@
 [
  {
   "src": "Chicken, breast, skinless, boneless, meat only",
+  "name": "Chicken Breast (Raw, No Skin)",
   "zh": "鸡胸肉（去皮，生）",
   "aliases": [
    "鸡胸",
@@ -25,6 +26,7 @@
  },
  {
   "src": "Chicken, breast, meat only, cooked, roasted",
+  "name": "Chicken Breast (Roasted, No Skin)",
   "zh": "鸡胸肉（去皮，烤）",
   "aliases": [
    "烤鸡胸",
@@ -45,6 +47,7 @@
  },
  {
   "src": "Chicken, breast, meat only, cooked, stewed",
+  "name": "Chicken Breast (Poached, No Skin)",
   "zh": "鸡胸肉（去皮，水煮）",
   "aliases": [
    "水煮鸡胸",
@@ -65,6 +68,7 @@
  },
  {
   "src": "Chicken, breast, meat and skin, raw",
+  "name": "Chicken Breast (Raw, Skin On)",
   "zh": "鸡胸肉（带皮，生）",
   "aliases": [
    "带皮鸡胸",
@@ -84,6 +88,7 @@
  },
  {
   "src": "Chicken, breast, meat and skin, cooked, roasted",
+  "name": "Chicken Breast (Roasted, Skin On)",
   "zh": "鸡胸肉（带皮，烤）",
   "aliases": [
    "烤鸡胸",
@@ -104,6 +109,7 @@
  },
  {
   "src": "Chicken, dark meat, thigh, meat only, raw",
+  "name": "Chicken Thigh Fillet (Raw, No Skin)",
   "zh": "鸡腿肉（去皮去骨，生）",
   "aliases": [
    "去骨鸡腿肉",
@@ -124,6 +130,7 @@
  },
  {
   "src": "Chicken, thigh, meat only, cooked, roasted",
+  "name": "Chicken Thigh Fillet (Roasted, No Skin)",
   "zh": "鸡腿肉（去皮去骨，烤）",
   "aliases": [
    "烤鸡腿肉",
@@ -144,6 +151,7 @@
  },
  {
   "src": "Chicken, thigh, meat and skin, raw",
+  "name": "Chicken Thigh (Raw, Skin On)",
   "zh": "鸡大腿（带皮，生）",
   "aliases": [
    "鸡腿",
@@ -164,6 +172,7 @@
  },
  {
   "src": "Chicken, thigh, meat and skin, cooked, roasted",
+  "name": "Chicken Thigh (Roasted, Skin On)",
   "zh": "鸡大腿（带皮，烤）",
   "aliases": [
    "烤鸡腿",
@@ -184,6 +193,7 @@
  },
  {
   "src": "Chicken, drumstick, meat and skin, raw",
+  "name": "Chicken Drumstick (Raw, Skin On)",
   "zh": "鸡小腿（带皮，生）",
   "aliases": [
    "琵琶腿",
@@ -204,6 +214,7 @@
  },
  {
   "src": "Chicken, drumstick, meat and skin, cooked, roasted",
+  "name": "Chicken Drumstick (Roasted, Skin On)",
   "zh": "鸡小腿（带皮，烤）",
   "aliases": [
    "烤琵琶腿",
@@ -224,6 +235,7 @@
  },
  {
   "src": "Chicken, wing, meat and skin, raw",
+  "name": "Chicken Wings (Raw)",
   "zh": "鸡翅（生）",
   "aliases": [
    "鸡翅膀",
@@ -244,6 +256,7 @@
  },
  {
   "src": "Chicken, wing, meat and skin, cooked, roasted",
+  "name": "Chicken Wings (Roasted)",
   "zh": "鸡翅（烤）",
   "aliases": [
    "烤鸡翅",
@@ -264,6 +277,7 @@
  },
  {
   "src": "Chicken, meat and skin, cooked, roasted",
+  "name": "Roast Chicken (Skin On)",
   "zh": "烤鸡（带皮）",
   "aliases": [
    "烤全鸡",
@@ -284,6 +298,7 @@
  },
  {
   "src": "Chicken, meat only, cooked, roasted",
+  "name": "Roast Chicken (No Skin)",
   "zh": "烤鸡肉（去皮）",
   "aliases": [
    "烤鸡",
@@ -304,6 +319,7 @@
  },
  {
   "src": "Chicken, meat and skin, cooked, stewed",
+  "name": "Stewed Chicken (Skin On)",
   "zh": "炖鸡（带皮）",
   "aliases": [
    "白切鸡",
@@ -324,6 +340,7 @@
  },
  {
   "src": "Chicken, ground, raw",
+  "name": "Chicken Mince (Raw)",
   "zh": "鸡肉末（生）",
   "aliases": [
    "鸡肉馅",
@@ -344,6 +361,7 @@
  },
  {
   "src": "Chicken, ground, crumbles, cooked, pan-browned",
+  "name": "Chicken Mince (Cooked)",
   "zh": "鸡肉末（炒熟）",
   "aliases": [
    "炒鸡肉末",
@@ -364,6 +382,7 @@
  },
  {
   "src": "Chicken, feet, boiled",
+  "name": "Chicken Feet (Boiled)",
   "zh": "鸡爪（煮）",
   "aliases": [
    "凤爪",
@@ -384,6 +403,7 @@
  },
  {
   "src": "Chicken, gizzard, all classes, cooked, simmered",
+  "name": "Chicken Gizzards (Boiled)",
   "zh": "鸡胗（煮）",
   "aliases": [
    "鸡肫",
@@ -404,6 +424,7 @@
  },
  {
   "src": "Chicken, liver, all classes, cooked, simmered",
+  "name": "Chicken Livers (Boiled)",
   "zh": "鸡肝（煮）",
   "aliases": [
    "鸡肝",
@@ -423,6 +444,7 @@
  },
  {
   "src": "Chicken, meat and skin, cooked, fried, batter",
+  "name": "Battered Fried Chicken",
   "zh": "炸鸡（裹面糊）",
   "aliases": [
    "炸鸡块",
@@ -443,6 +465,7 @@
  },
  {
   "src": "Chicken breast tenders, breaded, cooked, microwaved",
+  "name": "Breaded Chicken Goujons (Cooked)",
   "zh": "裹粉鸡柳（熟）",
   "aliases": [
    "鸡柳",
@@ -464,6 +487,7 @@
  },
  {
   "src": "Chicken breast, oven-roasted, fat-free, sliced",
+  "name": "Chicken Breast Slices (Deli)",
   "zh": "鸡胸肉片（熟食）",
   "aliases": [
    "即食鸡胸片",
@@ -484,6 +508,7 @@
  },
  {
   "src": "Beef, ground, 95% lean meat / 5% fat, raw",
+  "name": "Beef Mince 5% Fat (Raw)",
   "zh": "牛肉末（5%脂肪，生）",
   "aliases": [
    "瘦牛肉馅",
@@ -504,6 +529,7 @@
  },
  {
   "src": "Beef, ground, 95% lean meat / 5% fat, crumbles, cooked",
+  "name": "Beef Mince 5% Fat (Cooked)",
   "zh": "牛肉末（5%脂肪，炒熟）",
   "aliases": [
    "炒牛肉末",
@@ -524,6 +550,7 @@
  },
  {
   "src": "Beef, ground, 90% lean meat / 10% fat, raw",
+  "name": "Beef Mince 10% Fat (Raw)",
   "zh": "牛肉末（10%脂肪，生）",
   "aliases": [
    "牛肉馅",
@@ -544,6 +571,7 @@
  },
  {
   "src": "Beef, ground, 90% lean meat / 10% fat, crumbles, cooked",
+  "name": "Beef Mince 10% Fat (Cooked)",
   "zh": "牛肉末（10%脂肪，炒熟）",
   "aliases": [
    "炒牛肉末",
@@ -564,6 +592,7 @@
  },
  {
   "src": "Beef, ground, 80% lean meat / 20% fat, raw",
+  "name": "Beef Mince 20% Fat (Raw)",
   "zh": "牛肉末（20%脂肪，生）",
   "aliases": [
    "牛肉馅",
@@ -584,6 +613,7 @@
  },
  {
   "src": "Beef, ground, 80% lean meat / 20% fat, crumbles, cooked",
+  "name": "Beef Mince 20% Fat (Cooked)",
   "zh": "牛肉末（20%脂肪，炒熟）",
   "aliases": [
    "炒牛肉末",
@@ -604,6 +634,7 @@
  },
  {
   "src": "Beef, ground, patties, frozen, cooked",
+  "name": "Beef Burger Patty (Cooked)",
   "zh": "牛肉汉堡饼（熟）",
   "aliases": [
    "汉堡肉饼",
@@ -624,6 +655,7 @@
  },
  {
   "src": "Beef, rib eye, small end (ribs 10-12), raw",
+  "name": "Ribeye Steak (Raw)",
   "zh": "肉眼牛排（生）",
   "aliases": [
    "肉眼",
@@ -644,6 +676,7 @@
  },
  {
   "src": "Beef, rib, eye, small end (ribs 10- 12) separable lean only, cooked",
+  "name": "Ribeye Steak (Cooked, Lean Only)",
   "zh": "肉眼牛排（瘦肉，熟）",
   "aliases": [
    "肉眼",
@@ -664,6 +697,7 @@
  },
  {
   "src": "Beef, short loin, top loin steak, raw",
+  "name": "Sirloin Steak (Raw)",
   "zh": "西冷牛排（生）",
   "aliases": [
    "西冷",
@@ -684,6 +718,7 @@
  },
  {
   "src": "Beef, short loin, top loin, cooked, broiled",
+  "name": "Sirloin Steak (Cooked, Fat On)",
   "zh": "西冷牛排（带脂，熟）",
   "aliases": [
    "西冷",
@@ -704,6 +739,7 @@
  },
  {
   "src": "Beef, shank crosscuts, raw",
+  "name": "Beef Shin (Raw)",
   "zh": "牛腱（生）",
   "aliases": [
    "牛腱子",
@@ -724,6 +760,7 @@
  },
  {
   "src": "Beef, shank crosscuts, cooked, simmered",
+  "name": "Beef Shin (Stewed)",
   "zh": "牛腱（炖）",
   "aliases": [
    "卤牛腱",
@@ -745,6 +782,7 @@
  },
  {
   "src": "Beef, chuck, clod roast, raw",
+  "name": "Stewing Beef (Raw)",
   "zh": "牛肩肉（炖肉用，生）",
   "aliases": [
    "牛肉块",
@@ -766,6 +804,7 @@
  },
  {
   "src": "Beef, chuck, clod steak, cooked, braised",
+  "name": "Stewing Beef (Braised)",
   "zh": "牛肩肉（炖）",
   "aliases": [
    "炖牛肉",
@@ -786,6 +825,7 @@
  },
  {
   "src": "Beef, brisket, point half, raw",
+  "name": "Beef Brisket (Raw)",
   "zh": "牛腩（生）",
   "aliases": [
    "牛胸肉",
@@ -806,6 +846,7 @@
  },
  {
   "src": "Beef, cured, corned beef, canned",
+  "name": "Tinned Corned Beef",
   "zh": "咸牛肉罐头",
   "aliases": [
    "罐头咸牛肉",
@@ -826,6 +867,7 @@
  },
  {
   "src": "Roast beef, deli style, prepackaged, sliced",
+  "name": "Roast Beef Slices (Deli)",
   "zh": "烤牛肉片（熟食）",
   "aliases": [
    "牛肉片",
@@ -846,6 +888,7 @@
  },
  {
   "src": "Pork, fresh, enhanced, loin, tenderloin",
+  "name": "Pork Tenderloin (Raw)",
   "zh": "猪里脊（生）",
   "aliases": [
    "里脊肉",
@@ -867,6 +910,7 @@
  },
  {
   "src": "Pork, fresh, loin, blade (chops), boneless",
+  "name": "Boneless Pork Chop (Cooked)",
   "zh": "猪排（去骨，熟）",
   "aliases": [
    "猪大排",
@@ -887,6 +931,7 @@
  },
  {
   "src": "Pork, Leg Cap Steak, boneless, raw",
+  "name": "Pork Leg Steak (Raw)",
   "zh": "猪腿肉排（生）",
   "aliases": [
    "猪后腿肉",
@@ -907,6 +952,7 @@
  },
  {
   "src": "Pork, loin, leg cap steak, boneless, cooked",
+  "name": "Pork Leg Steak (Cooked)",
   "zh": "猪腿肉排（熟）",
   "aliases": [
    "猪后腿肉",
@@ -927,6 +973,7 @@
  },
  {
   "src": "Pork, fresh, belly, raw",
+  "name": "Pork Belly (Raw)",
   "zh": "五花肉（生）",
   "aliases": [
    "猪五花",
@@ -947,6 +994,7 @@
  },
  {
   "src": "Pork, fresh, ground, raw",
+  "name": "Pork Mince (Raw)",
   "zh": "猪肉末（生）",
   "aliases": [
    "猪肉馅",
@@ -967,6 +1015,7 @@
  },
  {
   "src": "Pork, fresh, ground, cooked",
+  "name": "Pork Mince (Cooked)",
   "zh": "猪肉末（熟）",
   "aliases": [
    "炒猪肉末",
@@ -987,6 +1036,7 @@
  },
  {
   "src": "Pork, ground, 96% lean / 4% fat, raw",
+  "name": "Lean Pork Mince (Raw)",
   "zh": "瘦猪肉末（生）",
   "aliases": [
    "瘦猪肉馅",
@@ -1007,6 +1057,7 @@
  },
  {
   "src": "Pork, ground, 96% lean / 4% fat, cooked, crumbles",
+  "name": "Lean Pork Mince (Cooked)",
   "zh": "瘦猪肉末（炒熟）",
   "aliases": [
    "炒瘦肉末",
@@ -1027,6 +1078,7 @@
  },
  {
   "src": "Pork, fresh, spareribs, raw",
+  "name": "Pork Spare Ribs (Raw)",
   "zh": "猪肋排（生）",
   "aliases": [
    "排骨",
@@ -1047,6 +1099,7 @@
  },
  {
   "src": "Pork, fresh, spareribs, cooked, braised",
+  "name": "Pork Spare Ribs (Braised)",
   "zh": "猪肋排（炖）",
   "aliases": [
    "红烧排骨",
@@ -1068,6 +1121,7 @@
  },
  {
   "src": "Pork, cured, bacon, unprepared",
+  "name": "Streaky Bacon (Raw)",
   "zh": "培根（生）",
   "aliases": [
    "烟肉",
@@ -1088,6 +1142,7 @@
  },
  {
   "src": "Pork, cured, bacon, pre-sliced, cooked",
+  "name": "Streaky Bacon (Fried)",
   "zh": "培根（煎熟）",
   "aliases": [
    "煎培根",
@@ -1108,6 +1163,7 @@
  },
  {
   "src": "Ham, sliced, pre-packaged, deli meat (96%fat free, water added)",
+  "name": "Ham Slices (Low Fat)",
   "zh": "火腿片（低脂）",
   "aliases": [
    "火腿",
@@ -1128,6 +1184,7 @@
  },
  {
   "src": "Pork, cured, ham, steak, boneless",
+  "name": "Gammon Steak",
   "zh": "腌猪腿肉排",
   "aliases": [
    "火腿扒",
@@ -1148,6 +1205,7 @@
  },
  {
   "src": "Pork sausage, link/patty, unprepared",
+  "name": "Pork Sausages (Raw)",
   "zh": "猪肉香肠（生）",
   "aliases": [
    "英式香肠",
@@ -1168,6 +1226,7 @@
  },
  {
   "src": "Pork sausage, link/patty, cooked, pan-fried",
+  "name": "Pork Sausages (Fried)",
   "zh": "猪肉香肠（煎）",
   "aliases": [
    "煎香肠",
@@ -1188,6 +1247,7 @@
  },
  {
   "src": "Luncheon meat, pork, canned",
+  "name": "Pork Luncheon Meat",
   "zh": "午餐肉",
   "aliases": [
    "午餐肉罐头",
@@ -1209,6 +1269,7 @@
  },
  {
   "src": "Salami, dry or hard, pork, beef",
+  "name": "Salami",
   "zh": "萨拉米香肠",
   "aliases": [
    "意大利腊肠",
@@ -1229,6 +1290,7 @@
  },
  {
   "src": "Sausage, pork, chorizo, link or ground, raw",
+  "name": "Chorizo (Raw)",
   "zh": "西班牙辣香肠（生）",
   "aliases": [
    "乔利佐",
@@ -1249,6 +1311,7 @@
  },
  {
   "src": "Frankfurter, meat",
+  "name": "Frankfurters",
   "zh": "热狗肠",
   "aliases": [
    "法兰克福香肠",
@@ -1270,6 +1333,7 @@
  },
  {
   "src": "Lamb, ground, raw",
+  "name": "Lamb Mince (Raw)",
   "zh": "羊肉末（生）",
   "aliases": [
    "羊肉馅",
@@ -1290,6 +1354,7 @@
  },
  {
   "src": "Lamb, ground, cooked, broiled",
+  "name": "Lamb Mince (Cooked)",
   "zh": "羊肉末（熟）",
   "aliases": [
    "炒羊肉末",
@@ -1310,6 +1375,7 @@
  },
  {
   "src": "Lamb, cubed for stew or kabob (leg and shoulder), raw",
+  "name": "Diced Lamb (Raw)",
   "zh": "羊肉块（腿肩肉，生）",
   "aliases": [
    "羊腿肉",
@@ -1330,6 +1396,7 @@
  },
  {
   "src": "Lamb, cubed for stew or kabob (leg and shoulder), cooked, braised",
+  "name": "Diced Lamb (Braised)",
   "zh": "羊肉块（炖）",
   "aliases": [
    "炖羊肉",
@@ -1350,6 +1417,7 @@
  },
  {
   "src": "Lamb, cubed for stew or kabob (leg and shoulder), cooked, broiled",
+  "name": "Lamb Skewers (Grilled, Lean)",
   "zh": "烤羊肉串（瘦肉）",
   "aliases": [
    "羊肉串",
@@ -1370,6 +1438,7 @@
  },
  {
   "src": "Lamb, shoulder, arm, roasted",
+  "name": "Lamb Shoulder (Roasted, Fat On)",
   "zh": "烤羊肩（肥瘦）",
   "aliases": [
    "烤羊肉",
@@ -1390,6 +1459,7 @@
  },
  {
   "src": "Duck, domesticated, meat and skin, cooked, roasted",
+  "name": "Roast Duck (Skin On)",
   "zh": "烤鸭（带皮）",
   "aliases": [
    "北京烤鸭",
@@ -1410,6 +1480,7 @@
  },
  {
   "src": "Duck, domesticated, meat only, cooked, roasted",
+  "name": "Roast Duck (No Skin)",
   "zh": "鸭肉（去皮，烤）",
   "aliases": [
    "鸭胸肉",
@@ -1430,6 +1501,7 @@
  },
  {
   "src": "Duck, domesticated, meat only, raw",
+  "name": "Duck (Raw, No Skin)",
   "zh": "鸭肉（去皮，生）",
   "aliases": [
    "生鸭肉",
@@ -1450,6 +1522,7 @@
  },
  {
   "src": "Turkey, retail parts, breast, meat only, raw",
+  "name": "Turkey Breast (Raw)",
   "zh": "火鸡胸肉（生）",
   "aliases": [
    "火鸡胸",
@@ -1470,6 +1543,7 @@
  },
  {
   "src": "Turkey, retail parts, breast, meat only, cooked",
+  "name": "Turkey Breast (Cooked)",
   "zh": "火鸡胸肉（熟）",
   "aliases": [
    "火鸡胸",
@@ -1490,6 +1564,7 @@
  },
  {
   "src": "Turkey, whole, meat and skin, cooked, roasted",
+  "name": "Roast Turkey (Skin On)",
   "zh": "烤火鸡（带皮）",
   "aliases": [
    "圣诞火鸡",
@@ -1510,6 +1585,7 @@
  },
  {
   "src": "Turkey, ground, 93% lean, 7% fat, raw",
+  "name": "Turkey Mince 7% Fat (Raw)",
   "zh": "火鸡肉末（生）",
   "aliases": [
    "火鸡肉馅",
@@ -1530,6 +1606,7 @@
  },
  {
   "src": "Turkey breast, sliced, prepackaged",
+  "name": "Turkey Breast Slices (Deli)",
   "zh": "火鸡胸肉片（熟食）",
   "aliases": [
    "火鸡片",
@@ -1550,6 +1627,7 @@
  },
  {
   "src": "Fish, salmon, Atlantic, farmed, raw",
+  "name": "Salmon (Raw)",
   "zh": "三文鱼（生）",
   "aliases": [
    "三文鱼刺身",
@@ -1571,6 +1649,7 @@
  },
  {
   "src": "Fish, salmon, Atlantic, farmed, cooked",
+  "name": "Salmon (Cooked)",
   "zh": "三文鱼（熟）",
   "aliases": [
    "烤三文鱼",
@@ -1591,6 +1670,7 @@
  },
  {
   "src": "Fish, salmon, chinook, smoked",
+  "name": "Smoked Salmon",
   "zh": "烟熏三文鱼",
   "aliases": [
    "熏三文鱼",
@@ -1611,6 +1691,7 @@
  },
  {
   "src": "Fish, salmon, pink, canned, without salt",
+  "name": "Tinned Pink Salmon",
   "zh": "三文鱼罐头",
   "aliases": [
    "罐头三文鱼",
@@ -1631,6 +1712,7 @@
  },
  {
   "src": "Fish, cod, Atlantic, raw",
+  "name": "Cod (Raw)",
   "zh": "鳕鱼（生）",
   "aliases": [
    "大西洋鳕鱼",
@@ -1651,6 +1733,7 @@
  },
  {
   "src": "Fish, cod, Atlantic, cooked, dry heat",
+  "name": "Cod (Cooked)",
   "zh": "鳕鱼（熟）",
   "aliases": [
    "烤鳕鱼",
@@ -1671,6 +1754,7 @@
  },
  {
   "src": "Fish, haddock, raw",
+  "name": "Haddock (Raw)",
   "zh": "黑线鳕（生）",
   "aliases": [
    "黑鳕鱼",
@@ -1691,6 +1775,7 @@
  },
  {
   "src": "Fish, haddock, cooked, dry heat",
+  "name": "Haddock (Cooked)",
   "zh": "黑线鳕（熟）",
   "aliases": [
    "烤黑鳕鱼",
@@ -1711,6 +1796,7 @@
  },
  {
   "src": "Fish, haddock, smoked",
+  "name": "Smoked Haddock",
   "zh": "烟熏黑线鳕",
   "aliases": [
    "烟熏鳕鱼",
@@ -1731,6 +1817,7 @@
  },
  {
   "src": "Fish, tuna, light, canned in water, without salt",
+  "name": "Tinned Tuna in Spring Water",
   "zh": "金枪鱼罐头（水浸）",
   "aliases": [
    "吞拿鱼罐头",
@@ -1752,6 +1839,7 @@
  },
  {
   "src": "Fish, tuna, light, canned in oil, without salt",
+  "name": "Tinned Tuna in Oil",
   "zh": "金枪鱼罐头（油浸）",
   "aliases": [
    "吞拿鱼罐头",
@@ -1772,6 +1860,7 @@
  },
  {
   "src": "Fish, tuna, fresh, yellowfin, raw",
+  "name": "Tuna Steak (Raw)",
   "zh": "金枪鱼（生）",
   "aliases": [
    "金枪鱼刺身",
@@ -1792,6 +1881,7 @@
  },
  {
   "src": "Fish, mackerel, Atlantic, raw",
+  "name": "Mackerel (Raw)",
   "zh": "鲭鱼（生）",
   "aliases": [
    "青花鱼",
@@ -1812,6 +1902,7 @@
  },
  {
   "src": "Fish, mackerel, Atlantic, cooked, dry heat",
+  "name": "Mackerel (Cooked)",
   "zh": "鲭鱼（熟）",
   "aliases": [
    "烤青花鱼",
@@ -1832,6 +1923,7 @@
  },
  {
   "src": "Fish, sardine, Atlantic, canned in oil, drained solids with bone",
+  "name": "Tinned Sardines in Oil (Drained)",
   "zh": "沙丁鱼罐头（油浸）",
   "aliases": [
    "沙丁鱼",
@@ -1852,6 +1944,7 @@
  },
  {
   "src": "Fish, sardine, Pacific, canned in tomato sauce, drained solids with bone",
+  "name": "Tinned Sardines in Tomato Sauce (Drained)",
   "zh": "沙丁鱼罐头（茄汁）",
   "aliases": [
    "茄汁沙丁鱼",
@@ -1872,6 +1965,7 @@
  },
  {
   "src": "Fish, sea bass, mixed species, raw",
+  "name": "Sea Bass (Raw)",
   "zh": "鲈鱼（生）",
   "aliases": [
    "海鲈鱼",
@@ -1892,6 +1986,7 @@
  },
  {
   "src": "Fish, sea bass, mixed species, cooked, dry heat",
+  "name": "Sea Bass (Cooked)",
   "zh": "鲈鱼（熟）",
   "aliases": [
    "清蒸鲈鱼",
@@ -1912,6 +2007,7 @@
  },
  {
   "src": "Fish, tilapia, raw",
+  "name": "Tilapia (Raw)",
   "zh": "罗非鱼（生）",
   "aliases": [
    "非洲鲫鱼",
@@ -1932,6 +2028,7 @@
  },
  {
   "src": "Fish, tilapia, cooked, dry heat",
+  "name": "Tilapia (Cooked)",
   "zh": "罗非鱼（熟）",
   "aliases": [
    "烤罗非鱼",
@@ -1952,6 +2049,7 @@
  },
  {
   "src": "Fish, catfish, channel, wild, raw",
+  "name": "Catfish (Raw)",
   "zh": "鲶鱼（生）",
   "aliases": [
    "巴沙鱼",
@@ -1973,6 +2071,7 @@
  },
  {
   "src": "Fish, flatfish (flounder and sole species), cooked, dry heat",
+  "name": "Plaice or Sole (Cooked)",
   "zh": "比目鱼（熟）",
   "aliases": [
    "鲽鱼",
@@ -1994,6 +2093,7 @@
  },
  {
   "src": "Fish, fish sticks, frozen, prepared",
+  "name": "Fish Fingers (Cooked)",
   "zh": "鱼柳条（冷冻，熟）",
   "aliases": [
    "鱼手指",
@@ -2014,6 +2114,7 @@
  },
  {
   "src": "Crustaceans, shrimp, raw",
+  "name": "Prawns (Raw, Peeled)",
   "zh": "虾仁（生）",
   "aliases": [
    "大虾",
@@ -2035,6 +2136,7 @@
  },
  {
   "src": "Crustaceans, shrimp, cooked",
+  "name": "Prawns (Cooked, Peeled)",
   "zh": "虾仁（熟）",
   "aliases": [
    "白灼虾",
@@ -2055,6 +2157,7 @@
  },
  {
   "src": "Crustaceans, shrimp, mixed species, cooked, breaded and fried",
+  "name": "Breaded Prawns (Fried)",
   "zh": "炸虾（裹粉）",
   "aliases": [
    "面包虾",
@@ -2076,6 +2179,7 @@
  },
  {
   "src": "Mollusks, squid, mixed species, raw",
+  "name": "Squid (Raw)",
   "zh": "鱿鱼（生）",
   "aliases": [
    "鱿鱼",
@@ -2096,6 +2200,7 @@
  },
  {
   "src": "Mollusks, squid, mixed species, cooked, fried",
+  "name": "Calamari Rings (Fried)",
   "zh": "炸鱿鱼圈",
   "aliases": [
    "鱿鱼圈",
@@ -2116,6 +2221,7 @@
  },
  {
   "src": "Mollusks, scallop, mixed species, raw",
+  "name": "Scallops (Raw)",
   "zh": "扇贝肉（生）",
   "aliases": [
    "带子",
@@ -2136,6 +2242,7 @@
  },
  {
   "src": "Mollusks, mussel, blue, cooked, moist heat",
+  "name": "Mussels (Cooked, Shelled)",
   "zh": "青口（熟，去壳）",
   "aliases": [
    "贻贝",
@@ -2156,6 +2263,7 @@
  },
  {
   "src": "Crustaceans, crab, blue, cooked, moist heat",
+  "name": "Crab Meat (Cooked)",
   "zh": "蟹肉（熟）",
   "aliases": [
    "螃蟹",
@@ -2176,6 +2284,7 @@
  },
  {
   "src": "Crustaceans, crab, alaska king, imitation, made from surimi",
+  "name": "Crab Sticks",
   "zh": "蟹棒",
   "aliases": [
    "蟹柳",
@@ -2197,6 +2306,7 @@
  },
  {
   "src": "Crustaceans, crayfish, mixed species, farmed, cooked",
+  "name": "Crayfish Tails (Cooked, Shelled)",
   "zh": "小龙虾（熟，去壳）",
   "aliases": [
    "小龙虾肉",
@@ -2217,6 +2327,7 @@
  },
  {
   "src": "Mollusks, clam, mixed species, cooked, moist heat",
+  "name": "Clams (Cooked, Shelled)",
   "zh": "蛤蜊（熟，去壳）",
   "aliases": [
    "花甲",
@@ -2237,6 +2348,7 @@
  },
  {
   "src": "Mollusks, oyster, Pacific, raw",
+  "name": "Oysters (Raw)",
   "zh": "生蚝",
   "aliases": [
    "牡蛎",
@@ -2257,6 +2369,7 @@
  },
  {
   "src": "Egg, whole, raw, fresh",
+  "name": "Egg (Raw)",
   "zh": "鸡蛋（生）",
   "aliases": [
    "鸡蛋",
@@ -2277,6 +2390,7 @@
  },
  {
   "src": "Egg, whole, cooked, hard-boiled",
+  "name": "Boiled Egg",
   "zh": "水煮蛋",
   "aliases": [
    "煮鸡蛋",
@@ -2297,6 +2411,7 @@
  },
  {
   "src": "Egg, whole, cooked, fried",
+  "name": "Fried Egg",
   "zh": "煎蛋",
   "aliases": [
    "荷包蛋",
@@ -2317,6 +2432,7 @@
  },
  {
   "src": "Egg, whole, cooked, scrambled",
+  "name": "Scrambled Eggs",
   "zh": "炒蛋（西式）",
   "aliases": [
    "炒鸡蛋",
@@ -2337,6 +2453,7 @@
  },
  {
   "src": "Egg, whole, cooked, poached",
+  "name": "Poached Egg",
   "zh": "水波蛋",
   "aliases": [
    "水煮荷包蛋",
@@ -2357,6 +2474,7 @@
  },
  {
   "src": "Egg, whole, cooked, omelet",
+  "name": "Omelette",
   "zh": "欧姆蛋（煎蛋卷）",
   "aliases": [
    "煎蛋卷",
@@ -2377,6 +2495,7 @@
  },
  {
   "src": "Egg, white, raw, fresh",
+  "name": "Egg White (Raw)",
   "zh": "蛋清（生）",
   "aliases": [
    "蛋白",
@@ -2397,6 +2516,7 @@
  },
  {
   "src": "Egg, yolk, raw, fresh",
+  "name": "Egg Yolk (Raw)",
   "zh": "蛋黄（生）",
   "aliases": [
    "鸡蛋黄",
@@ -2412,6 +2532,7 @@
  },
  {
   "src": "Egg, quail, whole, fresh, raw",
+  "name": "Quail Eggs",
   "zh": "鹌鹑蛋",
   "aliases": [
    "鹑蛋",

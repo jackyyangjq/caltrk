@@ -1,5 +1,5 @@
 // Builds data/generic-foods.json from the curated selection (scripts/generic-foods/*.json: which USDA foods,
-// Chinese names, aliases, portions) joined with nutrition values from USDA SR Legacy (via the tempo-food-db
+// English display name, Chinese name and aliases for search, portions) joined with nutrition values from USDA SR Legacy (via the tempo-food-db
 // package, rows with source = usda_sr_legacy). Nutrition numbers come only from the dataset, never from the selection.
 // Usage: node scripts/build-generic-foods.mjs
 import fs from "node:fs";
@@ -32,16 +32,17 @@ for (const s of sel) {
   const r = pickRow(s, problems);
   if (!r) continue;
   if (seen.has(s.src)) { problems.push("duplicate: " + s.src); continue; }
-  if (names.has(s.zh)) problems.push("duplicate Chinese name: " + s.zh);
-  seen.add(s.src); names.add(s.zh);
+  if (!s.name || names.has(s.name)) problems.push("missing or duplicate name: " + s.name);
+  if (/[\u3400-\u9fff]/.test(s.name)) problems.push("display name must be English: " + s.name);
+  seen.add(s.src); names.add(s.name);
   const portions = (s.portions || []).filter(p => p && p.label && p.grams > 0 && p.grams <= 2000).map(p => ({ label: String(p.label), grams: Math.round(p.grams) }));
   if (!portions.some(p => p.grams === 100)) portions.push({ label: "100 g", grams: 100 });
   const def = portions.some(p => p.label === s.default) ? s.default : portions[0].label;
   const fiber = r1(r.fiber_g);
   out.push({
     id: "g-" + fnv(s.src),
-    name: s.zh,
-    aka: [...new Set((s.aliases || []).map(a => String(a).trim()).filter(Boolean))].join("|"),
+    name: s.name,
+    aka: [...new Set([s.zh, ...(s.aliases || [])].map(a => String(a).trim()).filter(Boolean))].join("|"),
     en: s.src,
     /* 美国口径的碳水含膳食纤维；减掉纤维，换成和英国标签一样的口径（热量不变） */
     per_100g: { kcal: Math.round(r.kcal_per_100g), protein: r1(r.protein_g), fat: r1(r.fat_g), carb: r1(Math.max(0, (r.carbs_g || 0) - (r.fiber_g || 0))) },

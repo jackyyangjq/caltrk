@@ -1,5 +1,8 @@
 import { eatenGeneric, searchGeneric } from "../generic.js";
+import { icon } from "../icons.js";
+import { matcher } from "../lib/names.js";
 import { esc } from "../lib/util.js";
+import { RENAME_BATCH, zhNamed } from "../rename.js";
 import { USER_FOODS, allFoods } from "../store.js";
 import { addedCmp, agoLabel, recentCmp, usageStats } from "./today.js";
 
@@ -13,8 +16,7 @@ export var elLib = document.getElementById("in-lib");
 export var libComposing = false;
 export function renderLibrary() {
   var el = document.getElementById("lib-body");
-  var q = libQuery.toLowerCase();
-  function match(f) { return !q || f.name.toLowerCase().indexOf(q) >= 0; }
+  var q = libQuery.trim(), match = matcher(q);
   /* v2.4.1（用户要求）：名字占满一整行、长了就折行，一个字都不省略；「几天前 · 每100g热量」挪到名字下面一行 */
   function row(f, ago) {
     return '<button class="r-item lib-item" data-act="open-food" data-food="' + f.id + '">' +
@@ -42,6 +44,9 @@ export function renderLibrary() {
   var mine = rest.filter(function (f) { return mineIds[f.id]; });
   var lib = rest.filter(function (f) { return !mineIds[f.id]; });
   var h = "";
+  /* 最近一次导出之后新增的食物，名字可能还是中文：给一个一次改完的键（v2.7） */
+  var zh = q ? 0 : zhNamed().length;
+  if (zh) h += '<div class="zhbar"><span>还有 ' + zh + ' 个名字带中文</span><button class="btn" data-act="ai-rename">' + icon("spark") + ' 让 AI 改成英文' + (zh > RENAME_BATCH ? "（先改 " + RENAME_BATCH + " 个）" : "") + '</button></div>';
   if (eaten.length) {
     h += '<div class="mod-title" style="padding:2px 0 4px">最近吃过</div>' +
       eaten.map(function (f) { return line(f, agoLabel(u.last[f.id])); }).join("");

@@ -1,6 +1,7 @@
 [
  {
   "src": "Oil, olive, salad or cooking",
+  "name": "Olive Oil",
   "zh": "橄榄油",
   "aliases": [
    "初榨橄榄油",
@@ -20,6 +21,7 @@
  },
  {
   "src": "Oil, canola",
+  "name": "Rapeseed Oil",
   "zh": "菜籽油",
   "aliases": [
    "植物油",
@@ -41,6 +43,7 @@
  },
  {
   "src": "Oil, sunflower, linoleic, (approx. 65%)",
+  "name": "Sunflower Oil",
   "zh": "葵花籽油",
   "aliases": [
    "葵花油",
@@ -60,6 +63,7 @@
  },
  {
   "src": "Oil, soybean, salad or cooking",
+  "name": "Soya Bean Oil",
   "zh": "大豆油",
   "aliases": [
    "色拉油",
@@ -80,6 +84,7 @@
  },
  {
   "src": "Oil, peanut, salad or cooking",
+  "name": "Peanut Oil",
   "zh": "花生油",
   "aliases": [
    "peanut oil",
@@ -99,6 +104,7 @@
  },
  {
   "src": "Oil, sesame, salad or cooking",
+  "name": "Sesame Oil",
   "zh": "芝麻油（香油）",
   "aliases": [
    "香油",
@@ -119,6 +125,7 @@
  },
  {
   "src": "Oil, coconut",
+  "name": "Coconut Oil",
   "zh": "椰子油",
   "aliases": [
    "coconut oil"
@@ -137,6 +144,7 @@
  },
  {
   "src": "Lard",
+  "name": "Lard",
   "zh": "猪油",
   "aliases": [
    "荤油",
@@ -156,6 +164,7 @@
  },
  {
   "src": "Butter, light, stick, without salt",
+  "name": "Light Butter (Unsalted)",
   "zh": "低脂黄油（无盐）",
   "aliases": [
    "淡味黄油",
@@ -180,6 +189,7 @@
  },
  {
   "src": "Margarine, 80% fat, composite, tub, without salt",
+  "name": "Margarine (80% Fat)",
   "zh": "人造黄油（80%脂肪）",
   "aliases": [
    "麦淇淋",
@@ -204,6 +214,7 @@
  },
  {
   "src": "Margarine-like vegetable-oil spread, stick/tub/bottle, 60% fat, with added vitamin D",
+  "name": "Vegetable Spread (60% Fat)",
   "zh": "植物黄油涂抹酱（60%脂肪）",
   "aliases": [
    "涂抹黄油",
@@ -228,6 +239,7 @@
  },
  {
   "src": "Salad dressing, mayonnaise",
+  "name": "Mayonnaise",
   "zh": "蛋黄酱",
   "aliases": [
    "美乃滋",
@@ -249,6 +261,7 @@
  },
  {
   "src": "Sauce, oyster, ready-to-serve",
+  "name": "Oyster Sauce",
   "zh": "蚝油",
   "aliases": [
    "耗油",
@@ -268,6 +281,7 @@
  },
  {
   "src": "Sauce, hoisin, ready-to-serve",
+  "name": "Hoisin Sauce",
   "zh": "海鲜酱",
   "aliases": [
    "烤鸭酱",
@@ -287,6 +301,7 @@
  },
  {
   "src": "Sauce, fish, ready-to-serve",
+  "name": "Fish Sauce",
   "zh": "鱼露",
   "aliases": [
    "fish sauce"
@@ -305,6 +320,7 @@
  },
  {
   "src": "Sauce, hot chile, sriracha",
+  "name": "Sriracha Chilli Sauce",
   "zh": "是拉差辣椒酱",
   "aliases": [
    "辣椒酱",
@@ -326,6 +342,7 @@
  },
  {
   "src": "Sauce, sweet and sour, ready-to-serve",
+  "name": "Sweet & Sour Sauce",
   "zh": "糖醋酱",
   "aliases": [
    "酸甜酱",
@@ -345,6 +362,7 @@
  },
  {
   "src": "Sauce, peanut, made from peanut butter, water, soy sauce",
+  "name": "Peanut Satay Sauce",
   "zh": "花生酱汁（沙爹酱）",
   "aliases": [
    "沙爹酱",
@@ -366,6 +384,7 @@
  },
  {
   "src": "Sauce, pesto, ready-to-serve, refrigerated",
+  "name": "Green Pesto",
   "zh": "青酱（罗勒松子酱）",
   "aliases": [
    "罗勒酱",
@@ -385,6 +404,7 @@
  },
  {
   "src": "Sauce, pasta, spaghetti/marinara, ready-to-serve",
+  "name": "Tomato Pasta Sauce",
   "zh": "意面番茄酱",
   "aliases": [
    "番茄意面酱",
@@ -406,6 +426,7 @@
  },
  {
   "src": "Sauce, barbecue",
+  "name": "BBQ Sauce",
   "zh": "烧烤酱",
   "aliases": [
    "BBQ酱",
@@ -425,6 +446,7 @@
  },
  {
   "src": "Mustard, prepared, yellow",
+  "name": "Yellow Mustard",
   "zh": "黄芥末酱",
   "aliases": [
    "芥末酱",
@@ -445,6 +467,7 @@
  },
  {
   "src": "Vinegar, balsamic",
+  "name": "Balsamic Vinegar",
   "zh": "意大利黑醋",
   "aliases": [
    "香醋",
@@ -465,6 +488,7 @@
  },
  {
   "src": "Honey",
+  "name": "Honey",
   "zh": "蜂蜜",
   "aliases": [
    "蜜糖",
@@ -484,6 +508,7 @@
  },
  {
   "src": "Jams and preserves",
+  "name": "Jam",
   "zh": "果酱",
   "aliases": [
    "草莓酱",
@@ -504,6 +529,7 @@
  },
  {
   "src": "Sugars, granulated",
+  "name": "Granulated Sugar",
   "zh": "白砂糖",
   "aliases": [
    "白糖",
@@ -524,6 +550,7 @@
  },
  {
   "src": "Salad dressing, italian dressing, commercial",
+  "name": "Italian Dressing",
   "zh": "意式油醋汁",
   "aliases": [
    "油醋汁",
@@ -545,6 +572,7 @@
  },
  {
   "src": "Salad dressing, thousand island, commercial",
+  "name": "Thousand Island Dressing",
   "zh": "千岛酱",
   "aliases": [
    "千岛沙拉酱",
@@ -564,6 +592,7 @@
  },
  {
   "src": "Salad dressing, sesame seed dressing",
+  "name": "Sesame Dressing",
   "zh": "芝麻沙拉酱",
   "aliases": [
    "焙煎芝麻酱",
@@ -584,6 +613,7 @@
  },
  {
   "src": "Gravy, beef, canned, ready-to-serve",
+  "name": "Beef Gravy",
   "zh": "牛肉肉汁（gravy）",
   "aliases": [
    "肉汁",
@@ -604,6 +634,7 @@
  },
  {
   "src": "Chocolate-flavored hazelnut spread",
+  "name": "Chocolate Hazelnut Spread",
   "zh": "巧克力榛子酱",
   "aliases": [
    "榛子酱",
@@ -625,6 +656,7 @@
  },
  {
   "src": "Spices, curry powder",
+  "name": "Curry Powder",
   "zh": "咖喱粉",
   "aliases": [
    "curry powder"
@@ -643,6 +675,7 @@
  },
  {
   "src": "Spices, pepper, black",
+  "name": "Ground Black Pepper",
   "zh": "黑胡椒粉",
   "aliases": [
    "黑胡椒",
@@ -663,6 +696,7 @@
  },
  {
   "src": "Spices, pepper, red or cayenne",
+  "name": "Cayenne Chilli Powder",
   "zh": "辣椒粉",
   "aliases": [
    "辣椒面",
@@ -683,6 +717,7 @@
  },
  {
   "src": "Spices, cinnamon, ground",
+  "name": "Ground Cinnamon",
   "zh": "肉桂粉",
   "aliases": [
    "桂皮粉",
@@ -698,6 +733,7 @@
  },
  {
   "src": "Beverages, coffee, brewed, prepared with tap water",
+  "name": "Black Coffee",
   "zh": "黑咖啡（现煮）",
   "aliases": [
    "美式咖啡",
@@ -718,6 +754,7 @@
  },
  {
   "src": "Beverages, coffee, brewed, espresso, restaurant-prepared",
+  "name": "Espresso",
   "zh": "意式浓缩咖啡",
   "aliases": [
    "浓缩咖啡",
@@ -737,6 +774,7 @@
  },
  {
   "src": "Beverages, coffee, instant, prepared with water",
+  "name": "Instant Coffee (Made with Water)",
   "zh": "速溶咖啡（冲好，无糖）",
   "aliases": [
    "速溶黑咖啡",
@@ -752,6 +790,7 @@
  },
  {
   "src": "Beverages, coffee, ready to drink, milk based, sweetened",
+  "name": "Bottled Iced Coffee with Milk & Sugar",
   "zh": "瓶装咖啡（含奶含糖）",
   "aliases": [
    "即饮咖啡",
@@ -768,6 +807,7 @@
  },
  {
   "src": "Beverages, tea, black, brewed, prepared with tap water",
+  "name": "Black Tea",
   "zh": "红茶（不加奶糖）",
   "aliases": [
    "英式红茶",
@@ -787,6 +827,7 @@
  },
  {
   "src": "Beverages, tea, green, brewed",
+  "name": "Green Tea",
   "zh": "绿茶",
   "aliases": [
    "茶水",
@@ -802,6 +843,7 @@
  },
  {
   "src": "Beverages, Orange juice drink",
+  "name": "Orange Juice Drink",
   "zh": "橙汁饮料",
   "aliases": [
    "橙味饮料",
@@ -821,6 +863,7 @@
  },
  {
   "src": "Cranberry juice cocktail, bottled",
+  "name": "Cranberry Juice Drink",
   "zh": "蔓越莓汁饮料",
   "aliases": [
    "蔓越莓汁",
@@ -836,6 +879,7 @@
  },
  {
   "src": "Beverages, carbonated, cola",
+  "name": "Cola",
   "zh": "可乐",
   "aliases": [
    "可口可乐",
@@ -860,6 +904,7 @@
  },
  {
   "src": "Beverages, carbonated, low calorie, cola or pepper-type, with aspartame",
+  "name": "Diet Cola",
   "zh": "无糖可乐",
   "aliases": [
    "零度可乐",
@@ -885,6 +930,7 @@
  },
  {
   "src": "Beverages, carbonated, lemon-lime soda, no caffeine",
+  "name": "Lemon & Lime Fizzy Drink",
   "zh": "柠檬汽水（雪碧类）",
   "aliases": [
    "雪碧",
@@ -910,6 +956,7 @@
  },
  {
   "src": "Beverages, carbonated, orange",
+  "name": "Orange Fizzy Drink",
   "zh": "橙味汽水",
   "aliases": [
    "芬达",
@@ -934,6 +981,7 @@
  },
  {
   "src": "Beverages, Energy Drink with carbonated water and high fructose corn syrup",
+  "name": "Energy Drink",
   "zh": "能量饮料",
   "aliases": [
    "功能饮料",
@@ -954,6 +1002,7 @@
  },
  {
   "src": "Alcoholic beverage, beer, all",
+  "name": "Beer",
   "zh": "啤酒",
   "aliases": [
    "拉格",
@@ -978,6 +1027,7 @@
  },
  {
   "src": "Alcoholic beverage, wine, table, red",
+  "name": "Red Wine",
   "zh": "红葡萄酒",
   "aliases": [
    "红酒",
@@ -1001,6 +1051,7 @@
  },
  {
   "src": "Alcoholic beverage, wine, table, white",
+  "name": "White Wine",
   "zh": "白葡萄酒",
   "aliases": [
    "干白",
@@ -1024,6 +1075,7 @@
  },
  {
   "src": "Alcoholic beverage, distilled, vodka, 80 proof",
+  "name": "Vodka or Gin (40% ABV)",
   "zh": "伏特加/金酒（40度）",
   "aliases": [
    "伏特加",
@@ -1045,6 +1097,7 @@
  },
  {
   "src": "Alcoholic beverage, distilled, whiskey, 86 proof",
+  "name": "Whisky",
   "zh": "威士忌",
   "aliases": [
    "洋酒",
@@ -1064,6 +1117,7 @@
  },
  {
   "src": "Alcoholic beverage, rice (sake)",
+  "name": "Sake",
   "zh": "清酒（米酒）",
   "aliases": [
    "清酒",
@@ -1084,6 +1138,7 @@
  },
  {
   "src": "Beverages, Cocoa mix, powder, prepared with water",
+  "name": "Hot Chocolate (Made with Water)",
   "zh": "热巧克力（冲水）",
   "aliases": [
    "热可可",
@@ -1100,6 +1155,7 @@
  },
  {
   "src": "Fast foods, strawberry banana smoothie made with ice and low-fat yogurt",
+  "name": "Strawberry & Banana Smoothie",
   "zh": "草莓香蕉思慕雪",
   "aliases": [
    "思慕雪",
@@ -1120,6 +1176,7 @@
  },
  {
   "src": "Shake, fast food, vanilla",
+  "name": "Vanilla Milkshake",
   "zh": "香草奶昔",
   "aliases": [
    "奶昔",
@@ -1139,6 +1196,7 @@
  },
  {
   "src": "Beverages, almond milk, unsweetened, shelf stable",
+  "name": "Unsweetened Almond Milk",
   "zh": "无糖杏仁奶",
   "aliases": [
    "杏仁奶",
@@ -1158,6 +1216,7 @@
  },
  {
   "src": "Beverages, Protein powder whey based",
+  "name": "Whey Protein Powder",
   "zh": "乳清蛋白粉",
   "aliases": [
    "蛋白粉",
@@ -1178,6 +1237,7 @@
  },
  {
   "src": "Snacks, potato chips, plain, salted",
+  "name": "Ready Salted Crisps",
   "zh": "薯片（原味）",
   "aliases": [
    "薯片",
@@ -1202,6 +1262,7 @@
  },
  {
   "src": "Snacks, tortilla chips, plain, white corn, salted",
+  "name": "Salted Tortilla Chips",
   "zh": "玉米片（原味）",
   "aliases": [
    "墨西哥玉米片",
@@ -1222,6 +1283,7 @@
  },
  {
   "src": "Snacks, popcorn, air-popped (Unsalted)",
+  "name": "Air-Popped Popcorn",
   "zh": "爆米花（空气爆，无油）",
   "aliases": [
    "爆米花",
@@ -1241,6 +1303,7 @@
  },
  {
   "src": "Snacks, popcorn, caramel-coated, without peanuts",
+  "name": "Caramel Popcorn",
   "zh": "焦糖爆米花",
   "aliases": [
    "甜爆米花",
@@ -1260,6 +1323,7 @@
  },
  {
   "src": "Snacks, pretzels, hard, plain, salted",
+  "name": "Salted Pretzels",
   "zh": "椒盐脆饼",
   "aliases": [
    "扭结饼",
@@ -1280,6 +1344,7 @@
  },
  {
   "src": "Snacks, granola bars, hard, plain",
+  "name": "Crunchy Granola Bar",
   "zh": "燕麦棒（脆）",
   "aliases": [
    "燕麦棒",
@@ -1301,6 +1366,7 @@
  },
  {
   "src": "Snacks, rice cakes, brown rice, plain, unsalted",
+  "name": "Brown Rice Cakes",
   "zh": "糙米饼（膨化）",
   "aliases": [
    "米饼",
@@ -1321,6 +1387,7 @@
  },
  {
   "src": "Rice crackers",
+  "name": "Rice Crackers",
   "zh": "米果（仙贝）",
   "aliases": [
    "仙贝",
@@ -1342,6 +1409,7 @@
  },
  {
   "src": "Snacks, shrimp cracker",
+  "name": "Prawn Crackers",
   "zh": "虾片",
   "aliases": [
    "虾条",
@@ -1361,6 +1429,7 @@
  },
  {
   "src": "Snacks, beef jerky, chopped and formed",
+  "name": "Beef Jerky",
   "zh": "牛肉干",
   "aliases": [
    "牛肉条",
@@ -1380,6 +1449,7 @@
  },
  {
   "src": "Chocolate, dark, 70-85% cacao solids",
+  "name": "Dark Chocolate (70-85% Cocoa)",
   "zh": "黑巧克力（70-85%）",
   "aliases": [
    "黑巧",
@@ -1399,6 +1469,7 @@
  },
  {
   "src": "Candies, milk chocolate",
+  "name": "Milk Chocolate",
   "zh": "牛奶巧克力",
   "aliases": [
    "巧克力",
@@ -1418,6 +1489,7 @@
  },
  {
   "src": "Ice creams, vanilla",
+  "name": "Vanilla Ice Cream",
   "zh": "香草冰淇淋",
   "aliases": [
    "冰淇淋",
@@ -1438,6 +1510,7 @@
  },
  {
   "src": "Ice creams, chocolate",
+  "name": "Chocolate Ice Cream",
   "zh": "巧克力冰淇淋",
   "aliases": [
    "巧克力雪糕",
@@ -1457,6 +1530,7 @@
  },
  {
   "src": "Fast foods, vanilla, light, soft-serve ice cream, with cone",
+  "name": "Soft-Serve Ice Cream Cone",
   "zh": "甜筒（软冰淇淋）",
   "aliases": [
    "甜筒",
@@ -1474,6 +1548,7 @@
  },
  {
   "src": "Fast foods, sundae, hot fudge",
+  "name": "Hot Fudge Sundae",
   "zh": "热巧克力圣代",
   "aliases": [
    "圣代",
@@ -1489,6 +1564,7 @@
  },
  {
   "src": "Frozen novelties, ice type, pop",
+  "name": "Fruit Ice Lolly",
   "zh": "冰棒（果味）",
   "aliases": [
    "冰棍",
@@ -1505,6 +1581,7 @@
  },
  {
   "src": "Frozen novelties, ice cream type, chocolate or caramel covered, with nuts",
+  "name": "Chocolate-Coated Ice Cream Bar with Nuts",
   "zh": "巧克力脆皮坚果雪糕",
   "aliases": [
    "脆皮雪糕",
@@ -1521,6 +1598,7 @@
  },
  {
   "src": "Puddings, chocolate",
+  "name": "Chocolate Pudding",
   "zh": "巧克力布丁",
   "aliases": [
    "布丁",
@@ -1536,6 +1614,7 @@
  },
  {
   "src": "Puddings, rice",
+  "name": "Rice Pudding",
   "zh": "牛奶米布丁",
   "aliases": [
    "米布丁",
@@ -1555,6 +1634,7 @@
  },
  {
   "src": "Desserts, egg custard, baked, prepared-from-recipe",
+  "name": "Baked Egg Custard",
   "zh": "烤蛋奶布丁",
   "aliases": [
    "蛋奶冻",
@@ -1571,6 +1651,7 @@
  },
  {
   "src": "Desserts, flan, caramel custard, prepared-from-recipe",
+  "name": "Crème Caramel",
   "zh": "焦糖布丁",
   "aliases": [
    "焦糖炖蛋",
@@ -1587,6 +1668,7 @@
  },
  {
   "src": "Desserts, mousse, chocolate, prepared-from-recipe",
+  "name": "Chocolate Mousse",
   "zh": "巧克力慕斯",
   "aliases": [
    "慕斯",
@@ -1602,6 +1684,7 @@
  },
  {
   "src": "Desserts, apple crisp, prepared-from-recipe",
+  "name": "Apple Crumble",
   "zh": "苹果奶酥（crumble）",
   "aliases": [
    "苹果金宝",
@@ -1618,6 +1701,7 @@
  },
  {
   "src": "Gelatin desserts, dry mix, prepared with water",
+  "name": "Jelly",
   "zh": "果冻",
   "aliases": [
    "啫喱",
@@ -1637,6 +1721,7 @@
  },
  {
   "src": "Puddings, tapioca",
+  "name": "Tapioca Pudding",
   "zh": "西米布丁",
   "aliases": [
    "西米露",
@@ -1652,6 +1737,7 @@
  },
  {
   "src": "Candies, hard",
+  "name": "Boiled Sweets",
   "zh": "硬糖",
   "aliases": [
    "水果硬糖",
@@ -1673,6 +1759,7 @@
  },
  {
   "src": "Candies, gumdrops, starch jelly pieces",
+  "name": "Fruit Jelly Sweets",
   "zh": "水果软糖",
   "aliases": [
    "软糖",
@@ -1693,6 +1780,7 @@
  },
  {
   "src": "Candies, marshmallows",
+  "name": "Marshmallows",
   "zh": "棉花糖",
   "aliases": [
    "marshmallow"
@@ -1711,6 +1799,7 @@
  },
  {
   "src": "Candies, chocolate covered, caramel with nuts",
+  "name": "Peanut & Caramel Chocolate Bar",
   "zh": "花生焦糖巧克力棒",
   "aliases": [
    "士力架",
@@ -1727,6 +1816,7 @@
  },
  {
   "src": "Candies, nougat, with almonds",
+  "name": "Almond Nougat",
   "zh": "牛轧糖",
   "aliases": [
    "杏仁牛轧糖",
@@ -1746,6 +1836,7 @@
  },
  {
   "src": "Candies, peanut brittle, prepared-from-recipe",
+  "name": "Peanut Brittle",
   "zh": "花生糖",
   "aliases": [
    "花生酥",
@@ -1765,6 +1856,7 @@
  },
  {
   "src": "Candies, sesame crunch",
+  "name": "Sesame Snaps",
   "zh": "芝麻糖",
   "aliases": [
    "芝麻酥",
@@ -1785,6 +1877,7 @@
  },
  {
   "src": "Soup, hot and sour, Chinese restaurant",
+  "name": "Hot & Sour Soup",
   "zh": "酸辣汤",
   "aliases": [
    "hot and sour soup"
@@ -1803,6 +1896,7 @@
  },
  {
   "src": "Soup, egg drop, Chinese restaurant",
+  "name": "Egg Drop Soup",
   "zh": "蛋花汤",
   "aliases": [
    "鸡蛋汤",
@@ -1822,6 +1916,7 @@
  },
  {
   "src": "Soup, wonton, Chinese restaurant",
+  "name": "Wonton Soup",
   "zh": "馄饨汤",
   "aliases": [
    "馄饨",
@@ -1842,6 +1937,7 @@
  },
  {
   "src": "Soup, tomato, canned, prepared with equal volume water, commercial",
+  "name": "Tinned Tomato Soup",
   "zh": "番茄汤（罐头）",
   "aliases": [
    "番茄浓汤",
@@ -1861,6 +1957,7 @@
  },
  {
   "src": "Soup, cream of mushroom, canned, prepared with equal volume water",
+  "name": "Tinned Cream of Mushroom Soup",
   "zh": "奶油蘑菇汤（罐头）",
   "aliases": [
    "蘑菇汤",
@@ -1880,6 +1977,7 @@
  },
  {
   "src": "Soup, chunky chicken noodle, canned, ready-to-serve",
+  "name": "Tinned Chicken Noodle Soup",
   "zh": "鸡肉面条汤（罐头）",
   "aliases": [
    "鸡汤面",
@@ -1899,6 +1997,7 @@
  },
  {
   "src": "Soup, stock, chicken, home-prepared",
+  "name": "Homemade Chicken Stock",
   "zh": "鸡汤（自制高汤）",
   "aliases": [
    "鸡高汤",
@@ -1919,6 +2018,7 @@
  },
  {
   "src": "Soup, ramen noodle, any flavor, dry",
+  "name": "Instant Noodles (Dry)",
   "zh": "方便面（面饼+调料，干）",
   "aliases": [
    "泡面",
@@ -1940,6 +2040,7 @@
  },
  {
   "src": "Fast Food, Pizza Chain, 14\" pizza, cheese topping, regular crust",
+  "name": "Takeaway Cheese Pizza",
   "zh": "芝士披萨（外卖）",
   "aliases": [
    "芝士披萨",
@@ -1960,6 +2061,7 @@
  },
  {
   "src": "Fast Food, Pizza Chain, 14\" pizza, pepperoni topping, regular crust",
+  "name": "Takeaway Pepperoni Pizza",
   "zh": "意式辣香肠披萨",
   "aliases": [
    "香肠披萨",
@@ -1979,6 +2081,7 @@
  },
  {
   "src": "Fast foods, hamburger, single, regular patty, with condiments",
+  "name": "Hamburger",
   "zh": "汉堡（单层牛肉）",
   "aliases": [
    "汉堡包",
@@ -1995,6 +2098,7 @@
  },
  {
   "src": "Fast foods, cheeseburger, single, regular patty, with condiments",
+  "name": "Cheeseburger",
   "zh": "芝士汉堡",
   "aliases": [
    "吉士汉堡",
@@ -2010,6 +2114,7 @@
  },
  {
   "src": "Fast foods, potato, french fried in vegetable oil",
+  "name": "Fast Food Chips",
   "zh": "薯条（快餐）",
   "aliases": [
    "炸薯条",
@@ -2034,6 +2139,7 @@
  },
  {
   "src": "Fast foods, chicken, breaded and fried, boneless pieces, plain",
+  "name": "Chicken Nuggets",
   "zh": "炸鸡块",
   "aliases": [
    "麦乐鸡",
@@ -2058,6 +2164,7 @@
  },
  {
   "src": "Fast Foods, Fried Chicken, Drumstick, meat and skin with breading",
+  "name": "Breaded Fried Chicken Drumstick",
   "zh": "炸鸡腿（带皮裹粉）",
   "aliases": [
    "炸鸡",
@@ -2078,6 +2185,7 @@
  },
  {
   "src": "Restaurant, family style, fish fillet, battered or breaded, fried",
+  "name": "Battered Fish",
   "zh": "炸鱼（裹面糊）",
   "aliases": [
    "炸鱼",
@@ -2098,6 +2206,7 @@
  },
  {
   "src": "Restaurant, Chinese, fried rice, without meat",
+  "name": "Chinese Fried Rice",
   "zh": "炒饭（中餐馆）",
   "aliases": [
    "蛋炒饭",
@@ -2117,6 +2226,7 @@
  },
  {
   "src": "Restaurant, Chinese, vegetable lo mein, without meat",
+  "name": "Vegetable Chow Mein",
   "zh": "蔬菜炒面（中餐馆）",
   "aliases": [
    "炒面",
@@ -2138,6 +2248,7 @@
  },
  {
   "src": "Restaurant, Chinese, sweet and sour pork",
+  "name": "Sweet & Sour Pork",
   "zh": "咕咾肉（糖醋肉）",
   "aliases": [
    "咕噜肉",
@@ -2158,6 +2269,7 @@
  },
  {
   "src": "Restaurant, Chinese, sweet and sour chicken",
+  "name": "Sweet & Sour Chicken",
   "zh": "糖醋鸡（中餐馆）",
   "aliases": [
    "酸甜鸡",
@@ -2177,6 +2289,7 @@
  },
  {
   "src": "Restaurant, Chinese, kung pao chicken",
+  "name": "Kung Pao Chicken",
   "zh": "宫保鸡丁",
   "aliases": [
    "宫爆鸡丁",
@@ -2196,6 +2309,7 @@
  },
  {
   "src": "Restaurant, Chinese, beef and vegetables",
+  "name": "Beef & Vegetable Stir-Fry",
   "zh": "牛肉炒时蔬",
   "aliases": [
    "蔬菜炒牛肉",
@@ -2215,6 +2329,7 @@
  },
  {
   "src": "Restaurant, Chinese, egg rolls, assorted",
+  "name": "Spring Rolls",
   "zh": "春卷（中餐馆）",
   "aliases": [
    "炸春卷",
@@ -2235,6 +2350,7 @@
  },
  {
   "src": "Potsticker or wonton, pork and vegetable, frozen, unprepared",
+  "name": "Pork Dumplings (Frozen, Raw)",
   "zh": "猪肉饺子（冷冻，生）",
   "aliases": [
    "饺子",
@@ -2256,6 +2372,7 @@
  },
  {
   "src": "Lasagna with meat sauce, frozen, prepared",
+  "name": "Lasagne with Meat Sauce (Ready Meal)",
   "zh": "肉酱千层面（即食餐）",
   "aliases": [
    "千层面",
@@ -2275,6 +2392,7 @@
  },
  {
   "src": "Macaroni and cheese, frozen entree",
+  "name": "Macaroni Cheese (Ready Meal)",
   "zh": "芝士通心粉（即食餐）",
   "aliases": [
    "奶酪通心粉",
@@ -2294,6 +2412,7 @@
  },
  {
   "src": "Restaurant, Italian, spaghetti with meat sauce",
+  "name": "Spaghetti Bolognese",
   "zh": "肉酱意面",
   "aliases": [
    "意大利肉酱面",
@@ -2314,6 +2433,7 @@
  },
  {
   "src": "Fast foods, submarine sandwich, ham on white bread with lettuce and tomato",
+  "name": "Ham Sandwich on White Bread",
   "zh": "火腿三明治（白面包）",
   "aliases": [
    "三明治",
@@ -2333,6 +2453,7 @@
  },
  {
   "src": "Chicken pot pie, frozen entree, prepared",
+  "name": "Chicken Pie",
   "zh": "鸡肉派（烤好）",
   "aliases": [
    "鸡肉馅饼",

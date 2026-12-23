@@ -1,4 +1,5 @@
 import { atwaterWarn } from "./checks.js";
+import { tidyName } from "./names.js";
 import { MAX_G, MAX_NAME } from "./util.js";
 
 export function webParse(txt) {
@@ -50,12 +51,21 @@ export function aiParseFood(txt) {
   if (!ports.length) ports = [{ label: "100 g", grams: 100 }];
   var dp = ports.some(function (x) { return x.label === o.default_portion; }) ? o.default_portion : ports[0].label;
   function optNum(x, lo, hi) { x = Number(x); return (isFinite(x) && x >= lo && x <= hi) ? x : null; }
-  return { name: cleanStr(o.name, MAX_NAME), zh: cleanStr(o.zh, MAX_NAME), per_100g: { kcal: Math.round(kcal), protein: pr, fat: ft, carb: cb },
+  return { name: cleanStr(tidyName(o.name), MAX_NAME), zh: cleanStr(o.zh, MAX_NAME), per_100g: { kcal: Math.round(kcal), protein: pr, fat: ft, carb: cb },
            portions: ports, default_portion: dp, note: String(o.note || "").slice(0, 120),
            pack_grams: optNum(o.pack_grams, 1, 5000), pack_kcal: optNum(o.pack_kcal, 1, 10000),
            unread: ["kcal", "protein", "fat", "carb"].filter(function (k) { return !(o.read && o.read[k] === true); }),
            search: String(o.search || "").replace(/\s+/g, " ").trim().slice(0, 120),
            barcode: /^\d{8,14}$/.test(String(o.barcode || "").replace(/\s/g, "")) ? String(o.barcode).replace(/\s/g, "") : null };
+}
+
+/* 批量起名的回复 → { 编号: 英文名 }；读不懂给空对象 */
+export function aiParseNames(txt) {
+  var o = jsonIn(txt), out = {};
+  if (o && Array.isArray(o.names)) o.names.forEach(function (x) {
+    if (x && x.n > 0 && typeof x.name === "string" && x.name.trim()) out[Math.round(x.n)] = x.name;
+  });
+  return out;
 }
 
 /* 一餐估算：解析 → 确认面板（可改名字/克数）→ 确认后写入流水 */
@@ -71,7 +81,7 @@ export function aiParseMeal(txt) {
     var kcal = num(it.per_100g.kcal, 0, 900);
     if (g == null || kcal == null) continue;
     function m(x) { var v = num(x, 0, 100); return v == null ? 0 : Math.round(v * 10) / 10; }
-    var item = { name: cleanStr(it.name, MAX_NAME), zh: cleanStr(it.zh, MAX_NAME), grams: Math.round(g),
+    var item = { name: cleanStr(tidyName(it.name), MAX_NAME), zh: cleanStr(it.zh, MAX_NAME), grams: Math.round(g),
       per_100g: { kcal: Math.round(kcal), protein: m(it.per_100g.protein), fat: m(it.per_100g.fat), carb: m(it.per_100g.carb) } };
     /* 份量档位（v2.2）：去重、按克数排，最多 4 个 */
     var seen = {};
@@ -113,7 +123,7 @@ export function offName(p, code) {
   var brand = String(p.brands || "").split(",")[0].trim();
   var nm = String(p.product_name_en || p.product_name || p.generic_name || "").trim();
   if (brand && nm.toLowerCase().indexOf(brand.toLowerCase()) < 0) nm = brand + " " + nm;
-  return (nm || "条形码 " + code).replace(/\s+/g, " ").slice(0, MAX_NAME);
+  return (tidyName(nm) || "Barcode " + code).slice(0, MAX_NAME).trim();
 }
 /* Open Food Facts 的一条商品 → 本页的食物格式；没有热量就当查不到 */
 export function offToSpec(p, code) {

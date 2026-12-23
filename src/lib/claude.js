@@ -29,6 +29,9 @@ export var SCHEMA_PHOTO = obj({
   items: MEAL_ITEMS, note: STR
 });
 
+/* 批量起英文名（rename.js）：n 是用户给的编号 */
+export var SCHEMA_NAMES = obj({ names: { type: "array", items: obj({ n: NUM, name: STR }) } });
+
 /* 照片（canvas 导出的 data:image/jpeg;base64,…）→ Claude 的 image 内容块 */
 export function imageBlock(dataUrl) {
   var m = /^data:([^;,]+);base64,(.*)$/.exec(String(dataUrl));

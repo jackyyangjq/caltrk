@@ -113,7 +113,7 @@ export function importBackup(txt) {
         var have = Array.isArray(st[k]) ? st[k] : [];
         ds[k].forEach(function (x) { if (have.indexOf(x) < 0) { have.push(x); stN++; } });
         st[k] = have;
-      } else if (k === "barcode_map" && ds[k] && typeof ds[k] === "object") {
+      } else if ((k === "barcode_map" || k === "names") && ds[k] && typeof ds[k] === "object") {
         if (!st[k]) st[k] = {};
         Object.keys(ds[k]).forEach(function (b) { if (!st[k][b]) { st[k][b] = ds[k][b]; stN++; } });
       } else if (k === "quick" && ds[k] && typeof ds[k] === "object" && (!st.quick || st.quick.seeded)) {

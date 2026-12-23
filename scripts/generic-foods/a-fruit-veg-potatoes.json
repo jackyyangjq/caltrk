@@ -1,6 +1,7 @@
 [
  {
   "src": "Apples, raw, with skin",
+  "name": "Apple",
   "zh": "苹果",
   "aliases": [
    "富士苹果",
@@ -25,6 +26,7 @@
  },
  {
   "src": "Apricots, raw",
+  "name": "Apricot",
   "zh": "杏",
   "aliases": [
    "杏子",
@@ -44,6 +46,7 @@
  },
  {
   "src": "Apricots, dried, sulfured, uncooked",
+  "name": "Dried Apricots",
   "zh": "杏干",
   "aliases": [
    "杏脯",
@@ -63,6 +66,7 @@
  },
  {
   "src": "Avocados, raw",
+  "name": "Avocado",
   "zh": "牛油果",
   "aliases": [
    "鳄梨",
@@ -82,6 +86,7 @@
  },
  {
   "src": "Bananas, raw",
+  "name": "Banana",
   "zh": "香蕉",
   "aliases": [
    "banana"
@@ -104,6 +109,7 @@
  },
  {
   "src": "Blackberries, raw",
+  "name": "Blackberries",
   "zh": "黑莓",
   "aliases": [
    "blackberry"
@@ -122,6 +128,7 @@
  },
  {
   "src": "Blueberries, raw",
+  "name": "Blueberries",
   "zh": "蓝莓",
   "aliases": [
    "blueberry"
@@ -140,6 +147,7 @@
  },
  {
   "src": "Blueberries, frozen, unsweetened",
+  "name": "Blueberries (Frozen)",
   "zh": "蓝莓（冷冻）",
   "aliases": [
    "冷冻蓝莓",
@@ -155,6 +163,7 @@
  },
  {
   "src": "Cherries, sweet, raw",
+  "name": "Cherries",
   "zh": "樱桃",
   "aliases": [
    "车厘子",
@@ -174,6 +183,7 @@
  },
  {
   "src": "Clementines, raw",
+  "name": "Clementine",
   "zh": "克莱门氏小柑橘",
   "aliases": [
    "小橘子",
@@ -195,6 +205,7 @@
  },
  {
   "src": "Cranberries, dried, sweetened",
+  "name": "Dried Cranberries (Sweetened)",
   "zh": "蔓越莓干",
   "aliases": [
    "dried cranberries"
@@ -213,6 +224,7 @@
  },
  {
   "src": "Dates, medjool",
+  "name": "Medjool Dates",
   "zh": "椰枣（Medjool）",
   "aliases": [
    "椰枣",
@@ -233,6 +245,7 @@
  },
  {
   "src": "Durian, raw or frozen",
+  "name": "Durian",
   "zh": "榴莲",
   "aliases": [
    "durian"
@@ -251,6 +264,7 @@
  },
  {
   "src": "Figs, raw",
+  "name": "Fig",
   "zh": "无花果",
   "aliases": [
    "鲜无花果",
@@ -266,6 +280,7 @@
  },
  {
   "src": "Figs, dried, uncooked",
+  "name": "Dried Figs",
   "zh": "无花果干",
   "aliases": [
    "dried figs"
@@ -284,6 +299,7 @@
  },
  {
   "src": "Goji berries, dried",
+  "name": "Dried Goji Berries",
   "zh": "枸杞（干）",
   "aliases": [
    "枸杞子",
@@ -304,6 +320,7 @@
  },
  {
   "src": "Grapefruit, raw, pink and red and white, all areas",
+  "name": "Grapefruit",
   "zh": "西柚",
   "aliases": [
    "葡萄柚",
@@ -323,6 +340,7 @@
  },
  {
   "src": "Grapes, red or green (European type, such as Thompson seedless), raw",
+  "name": "Grapes",
   "zh": "葡萄（无籽）",
   "aliases": [
    "葡萄",
@@ -347,6 +365,7 @@
  },
  {
   "src": "Guavas, common, raw",
+  "name": "Guava",
   "zh": "番石榴",
   "aliases": [
    "芭乐",
@@ -366,6 +385,7 @@
  },
  {
   "src": "Jackfruit, raw",
+  "name": "Jackfruit",
   "zh": "菠萝蜜",
   "aliases": [
    "木菠萝",
@@ -385,6 +405,7 @@
  },
  {
   "src": "Jujube, raw",
+  "name": "Fresh Jujubes",
   "zh": "鲜枣",
   "aliases": [
    "冬枣",
@@ -405,6 +426,7 @@
  },
  {
   "src": "Jujube, Chinese, fresh, dried",
+  "name": "Dried Jujubes (Red Dates)",
   "zh": "红枣（干）",
   "aliases": [
    "红枣",
@@ -426,6 +448,7 @@
  },
  {
   "src": "Kiwifruit, green, raw",
+  "name": "Kiwi",
   "zh": "猕猴桃",
   "aliases": [
    "奇异果",
@@ -445,6 +468,7 @@
  },
  {
   "src": "Litchis, raw",
+  "name": "Lychees",
   "zh": "荔枝",
   "aliases": [
    "lychee"
@@ -463,6 +487,7 @@
  },
  {
   "src": "Longans, raw",
+  "name": "Longans",
   "zh": "龙眼",
   "aliases": [
    "桂圆",
@@ -483,6 +508,7 @@
  },
  {
   "src": "Longans, dried",
+  "name": "Dried Longans",
   "zh": "桂圆干",
   "aliases": [
    "桂圆肉",
@@ -499,6 +525,7 @@
  },
  {
   "src": "Loquats, raw",
+  "name": "Loquats",
   "zh": "枇杷",
   "aliases": [
    "loquat"
@@ -517,6 +544,7 @@
  },
  {
   "src": "Mangos, raw",
+  "name": "Mango",
   "zh": "芒果",
   "aliases": [
    "mango"
@@ -535,6 +563,7 @@
  },
  {
   "src": "Mango, dried, sweetened",
+  "name": "Dried Mango (Sweetened)",
   "zh": "芒果干",
   "aliases": [
    "dried mango"
@@ -549,6 +578,7 @@
  },
  {
   "src": "Melons, cantaloupe, raw",
+  "name": "Cantaloupe Melon",
   "zh": "哈密瓜（罗马甜瓜）",
   "aliases": [
    "甜瓜",
@@ -569,6 +599,7 @@
  },
  {
   "src": "Melons, honeydew, raw",
+  "name": "Honeydew Melon",
   "zh": "蜜瓜（白兰瓜）",
   "aliases": [
    "白兰瓜",
@@ -589,6 +620,7 @@
  },
  {
   "src": "Nectarines, raw",
+  "name": "Nectarine",
   "zh": "油桃",
   "aliases": [
    "nectarine"
@@ -603,6 +635,7 @@
  },
  {
   "src": "Oranges, raw",
+  "name": "Orange",
   "zh": "橙子",
   "aliases": [
    "橙",
@@ -623,6 +656,7 @@
  },
  {
   "src": "Papayas, raw",
+  "name": "Papaya",
   "zh": "木瓜",
   "aliases": [
    "番木瓜",
@@ -642,6 +676,7 @@
  },
  {
   "src": "Passion-fruit, (granadilla), purple, raw",
+  "name": "Passion Fruit",
   "zh": "百香果",
   "aliases": [
    "西番莲",
@@ -661,6 +696,7 @@
  },
  {
   "src": "Peaches, yellow, raw",
+  "name": "Peach",
   "zh": "桃子",
   "aliases": [
    "黄桃",
@@ -677,6 +713,7 @@
  },
  {
   "src": "Peaches, canned, juice pack, solids and liquids",
+  "name": "Tinned Peaches in Juice",
   "zh": "桃子罐头（果汁浸）",
   "aliases": [
    "黄桃罐头",
@@ -696,6 +733,7 @@
  },
  {
   "src": "Pears, raw",
+  "name": "Pear",
   "zh": "梨",
   "aliases": [
    "西洋梨",
@@ -712,6 +750,7 @@
  },
  {
   "src": "Pears, asian, raw",
+  "name": "Asian Pear",
   "zh": "亚洲梨（雪梨/丰水梨）",
   "aliases": [
    "雪梨",
@@ -733,6 +772,7 @@
  },
  {
   "src": "Persimmons, japanese, raw",
+  "name": "Persimmon",
   "zh": "柿子",
   "aliases": [
    "甜柿",
@@ -749,6 +789,7 @@
  },
  {
   "src": "Persimmons, japanese, dried",
+  "name": "Dried Persimmons",
   "zh": "柿饼",
   "aliases": [
    "柿干",
@@ -764,6 +805,7 @@
  },
  {
   "src": "Pineapple, raw",
+  "name": "Pineapple",
   "zh": "菠萝",
   "aliases": [
    "凤梨",
@@ -783,6 +825,7 @@
  },
  {
   "src": "Plums, raw",
+  "name": "Plum",
   "zh": "李子",
   "aliases": [
    "布朗",
@@ -798,6 +841,7 @@
  },
  {
   "src": "Plums, dried (prunes), uncooked",
+  "name": "Prunes",
   "zh": "西梅干",
   "aliases": [
    "西梅",
@@ -818,6 +862,7 @@
  },
  {
   "src": "Pomegranates, raw",
+  "name": "Pomegranate",
   "zh": "石榴",
   "aliases": [
    "石榴籽",
@@ -837,6 +882,7 @@
  },
  {
   "src": "Pummelo, raw",
+  "name": "Pomelo",
   "zh": "柚子",
   "aliases": [
    "文旦",
@@ -857,6 +903,7 @@
  },
  {
   "src": "Raisins, dark, seedless",
+  "name": "Raisins",
   "zh": "葡萄干",
   "aliases": [
    "raisins"
@@ -879,6 +926,7 @@
  },
  {
   "src": "Raspberries, raw",
+  "name": "Raspberries",
   "zh": "树莓",
   "aliases": [
    "覆盆子",
@@ -898,6 +946,7 @@
  },
  {
   "src": "Strawberries, raw",
+  "name": "Strawberries",
   "zh": "草莓",
   "aliases": [
    "strawberry"
@@ -916,6 +965,7 @@
  },
  {
   "src": "Tangerines, (mandarin oranges), raw",
+  "name": "Mandarin Orange",
   "zh": "橘子",
   "aliases": [
    "桔子",
@@ -937,6 +987,7 @@
  },
  {
   "src": "Watermelon, raw",
+  "name": "Watermelon",
   "zh": "西瓜",
   "aliases": [
    "watermelon"
@@ -955,6 +1006,7 @@
  },
  {
   "src": "Olives, pickled, canned or bottled, green",
+  "name": "Green Olives",
   "zh": "青橄榄（腌制）",
   "aliases": [
    "橄榄",
@@ -975,6 +1027,7 @@
  },
  {
   "src": "Broccoli, raw",
+  "name": "Broccoli (Raw)",
   "zh": "西兰花（生）",
   "aliases": [
    "西蓝花",
@@ -995,6 +1048,7 @@
  },
  {
   "src": "Broccoli, cooked, boiled, drained, without salt",
+  "name": "Broccoli (Boiled)",
   "zh": "西兰花（水煮）",
   "aliases": [
    "西蓝花",
@@ -1015,6 +1069,7 @@
  },
  {
   "src": "Cabbage, chinese (pak-choi), raw",
+  "name": "Pak Choi (Raw)",
   "zh": "小白菜（上海青，生）",
   "aliases": [
    "青菜",
@@ -1036,6 +1091,7 @@
  },
  {
   "src": "Cabbage, chinese (pak-choi), cooked, boiled, drained",
+  "name": "Pak Choi (Boiled)",
   "zh": "小白菜（上海青，熟）",
   "aliases": [
    "青菜",
@@ -1056,6 +1112,7 @@
  },
  {
   "src": "Cabbage, chinese (pe-tsai), raw",
+  "name": "Chinese Leaf (Raw)",
   "zh": "大白菜（生）",
   "aliases": [
    "黄芽白",
@@ -1077,6 +1134,7 @@
  },
  {
   "src": "Cabbage, napa, cooked",
+  "name": "Chinese Leaf (Cooked)",
   "zh": "大白菜（熟）",
   "aliases": [
    "白菜",
@@ -1097,6 +1155,7 @@
  },
  {
   "src": "Cabbage, raw",
+  "name": "Cabbage (Raw)",
   "zh": "卷心菜（生）",
   "aliases": [
    "包菜",
@@ -1118,6 +1177,7 @@
  },
  {
   "src": "Cabbage, cooked, boiled, drained, without salt",
+  "name": "Cabbage (Boiled)",
   "zh": "卷心菜（水煮）",
   "aliases": [
    "包菜",
@@ -1138,6 +1198,7 @@
  },
  {
   "src": "Carrots, raw",
+  "name": "Carrots (Raw)",
   "zh": "胡萝卜（生）",
   "aliases": [
    "红萝卜",
@@ -1157,6 +1218,7 @@
  },
  {
   "src": "Carrots, cooked, boiled, drained, without salt",
+  "name": "Carrots (Boiled)",
   "zh": "胡萝卜（水煮）",
   "aliases": [
    "红萝卜",
@@ -1176,6 +1238,7 @@
  },
  {
   "src": "Cauliflower, raw",
+  "name": "Cauliflower (Raw)",
   "zh": "花菜（生）",
   "aliases": [
    "花椰菜",
@@ -1196,6 +1259,7 @@
  },
  {
   "src": "Cauliflower, cooked, boiled, drained, without salt",
+  "name": "Cauliflower (Boiled)",
   "zh": "花菜（水煮）",
   "aliases": [
    "花椰菜",
@@ -1216,6 +1280,7 @@
  },
  {
   "src": "Spinach, raw",
+  "name": "Spinach (Raw)",
   "zh": "菠菜（生）",
   "aliases": [
    "spinach"
@@ -1234,6 +1299,7 @@
  },
  {
   "src": "Spinach, cooked, boiled, drained, without salt",
+  "name": "Spinach (Boiled)",
   "zh": "菠菜（水煮）",
   "aliases": [
    "焯菠菜",
@@ -1253,6 +1319,7 @@
  },
  {
   "src": "Beans, snap, green, raw",
+  "name": "Green Beans (Raw)",
   "zh": "四季豆（生）",
   "aliases": [
    "豆角",
@@ -1274,6 +1341,7 @@
  },
  {
   "src": "Beans, snap, green, cooked, boiled",
+  "name": "Green Beans (Boiled)",
   "zh": "四季豆（水煮）",
   "aliases": [
    "豆角",
@@ -1294,6 +1362,7 @@
  },
  {
   "src": "Mushrooms, white, raw",
+  "name": "White Mushrooms (Raw)",
   "zh": "白蘑菇（生）",
   "aliases": [
    "口蘑",
@@ -1315,6 +1384,7 @@
  },
  {
   "src": "Mushrooms, white, stir-fried",
+  "name": "White Mushrooms (Stir-Fried)",
   "zh": "白蘑菇（炒）",
   "aliases": [
    "口蘑",
@@ -1331,6 +1401,7 @@
  },
  {
   "src": "Broccoli, chinese, cooked",
+  "name": "Chinese Broccoli (Cooked)",
   "zh": "芥兰（熟）",
   "aliases": [
    "芥蓝",
@@ -1351,6 +1422,7 @@
  },
  {
   "src": "Celery, raw",
+  "name": "Celery",
   "zh": "西芹",
   "aliases": [
    "芹菜",
@@ -1370,6 +1442,7 @@
  },
  {
   "src": "Cucumber, with peel, raw",
+  "name": "Cucumber",
   "zh": "黄瓜",
   "aliases": [
    "青瓜",
@@ -1389,6 +1462,7 @@
  },
  {
   "src": "Lettuce, iceberg, raw",
+  "name": "Iceberg Lettuce",
   "zh": "球生菜",
   "aliases": [
    "西生菜",
@@ -1409,6 +1483,7 @@
  },
  {
   "src": "Lettuce, green leaf, raw",
+  "name": "Green Leaf Lettuce",
   "zh": "生菜",
   "aliases": [
    "散叶生菜",
@@ -1430,6 +1505,7 @@
  },
  {
   "src": "Kale, raw",
+  "name": "Kale (Raw)",
   "zh": "羽衣甘蓝",
   "aliases": [
    "kale"
@@ -1448,6 +1524,7 @@
  },
  {
   "src": "Tomatoes, red, ripe, raw",
+  "name": "Tomato",
   "zh": "西红柿",
   "aliases": [
    "番茄",
@@ -1469,6 +1546,7 @@
  },
  {
   "src": "Tomatoes, red, ripe, canned, packed in tomato juice",
+  "name": "Tinned Chopped Tomatoes",
   "zh": "番茄罐头（切块）",
   "aliases": [
    "罐头番茄",
@@ -1489,6 +1567,7 @@
  },
  {
   "src": "Tomato products, canned, paste, without salt added",
+  "name": "Tomato Purée",
   "zh": "番茄膏",
   "aliases": [
    "浓缩番茄酱",
@@ -1509,6 +1588,7 @@
  },
  {
   "src": "Tomato products, canned, puree, without salt added",
+  "name": "Passata",
   "zh": "番茄泥（passata）",
   "aliases": [
    "番茄蓉",
@@ -1529,6 +1609,7 @@
  },
  {
   "src": "Onions, raw",
+  "name": "Onion",
   "zh": "洋葱",
   "aliases": [
    "圆葱",
@@ -1548,6 +1629,7 @@
  },
  {
   "src": "Onions, spring or scallions, raw",
+  "name": "Spring Onions",
   "zh": "葱（小葱）",
   "aliases": [
    "香葱",
@@ -1569,6 +1651,7 @@
  },
  {
   "src": "Garlic, raw",
+  "name": "Garlic",
   "zh": "大蒜",
   "aliases": [
    "蒜",
@@ -1590,6 +1673,7 @@
  },
  {
   "src": "Ginger root, raw",
+  "name": "Fresh Ginger",
   "zh": "生姜",
   "aliases": [
    "姜",
@@ -1610,6 +1694,7 @@
  },
  {
   "src": "Leeks, (bulb and lower leaf-portion), raw",
+  "name": "Leek (Raw)",
   "zh": "韭葱",
   "aliases": [
    "洋大葱",
@@ -1630,6 +1715,7 @@
  },
  {
   "src": "Chives, raw",
+  "name": "Chives",
   "zh": "细香葱",
   "aliases": [
    "韭菜",
@@ -1650,6 +1736,7 @@
  },
  {
   "src": "Peppers, sweet, red, raw",
+  "name": "Red Pepper",
   "zh": "红甜椒",
   "aliases": [
    "红椒",
@@ -1671,6 +1758,7 @@
  },
  {
   "src": "Peppers, sweet, green, raw",
+  "name": "Green Pepper",
   "zh": "青椒",
   "aliases": [
    "柿子椒",
@@ -1691,6 +1779,7 @@
  },
  {
   "src": "Peppers, hot chili, red, raw",
+  "name": "Red Chilli",
   "zh": "红辣椒",
   "aliases": [
    "辣椒",
@@ -1712,6 +1801,7 @@
  },
  {
   "src": "Mushrooms, shiitake, raw",
+  "name": "Shiitake Mushrooms (Raw)",
   "zh": "香菇（鲜）",
   "aliases": [
    "鲜香菇",
@@ -1732,6 +1822,7 @@
  },
  {
   "src": "Mushrooms, shiitake, dried",
+  "name": "Dried Shiitake Mushrooms",
   "zh": "香菇（干）",
   "aliases": [
    "干香菇",
@@ -1752,6 +1843,7 @@
  },
  {
   "src": "Mushrooms, enoki, raw",
+  "name": "Enoki Mushrooms (Raw)",
   "zh": "金针菇",
   "aliases": [
    "金菇",
@@ -1771,6 +1863,7 @@
  },
  {
   "src": "Mushrooms, oyster, raw",
+  "name": "Oyster Mushrooms (Raw)",
   "zh": "平菇",
   "aliases": [
    "蚝菇",
@@ -1787,6 +1880,7 @@
  },
  {
   "src": "Fungi, Cloud ears, dried",
+  "name": "Dried Wood Ear Mushrooms",
   "zh": "木耳（干）",
   "aliases": [
    "黑木耳",
@@ -1803,6 +1897,7 @@
  },
  {
   "src": "Jew's ear, (pepeao), raw",
+  "name": "Wood Ear Mushrooms (Soaked)",
   "zh": "木耳（泡发）",
   "aliases": [
    "黑木耳",
@@ -1823,6 +1918,7 @@
  },
  {
   "src": "Mung beans, mature seeds, sprouted, raw",
+  "name": "Bean Sprouts (Raw)",
   "zh": "绿豆芽",
   "aliases": [
    "豆芽",
@@ -1843,6 +1939,7 @@
  },
  {
   "src": "Bamboo shoots, canned, drained solids",
+  "name": "Tinned Bamboo Shoots (Drained)",
   "zh": "竹笋（罐头）",
   "aliases": [
    "笋",
@@ -1863,6 +1960,7 @@
  },
  {
   "src": "Lotus root, cooked, boiled, drained, without salt",
+  "name": "Lotus Root (Boiled)",
   "zh": "莲藕（煮）",
   "aliases": [
    "藕",
@@ -1883,6 +1981,7 @@
  },
  {
   "src": "Waterchestnuts, chinese, (matai), raw",
+  "name": "Water Chestnuts (Raw)",
   "zh": "荸荠（马蹄）",
   "aliases": [
    "马蹄",
@@ -1902,6 +2001,7 @@
  },
  {
   "src": "Taro, cooked, without salt",
+  "name": "Taro (Cooked)",
   "zh": "芋头（熟）",
   "aliases": [
    "芋艿",
@@ -1922,6 +2022,7 @@
  },
  {
   "src": "Radishes, oriental, raw",
+  "name": "Mooli (Daikon)",
   "zh": "白萝卜",
   "aliases": [
    "萝卜",
@@ -1942,6 +2043,7 @@
  },
  {
   "src": "Edamame, frozen, prepared",
+  "name": "Edamame Beans (Shelled, Cooked)",
   "zh": "毛豆仁（熟）",
   "aliases": [
    "毛豆",
@@ -1962,6 +2064,7 @@
  },
  {
   "src": "Seaweed, kelp, raw",
+  "name": "Kelp (Raw)",
   "zh": "海带",
   "aliases": [
    "昆布",
@@ -1982,6 +2085,7 @@
  },
  {
   "src": "Water convolvulus, cooked, boiled, drained, without salt",
+  "name": "Water Spinach (Boiled)",
   "zh": "空心菜（熟）",
   "aliases": [
    "通菜",
@@ -2003,6 +2107,7 @@
  },
  {
   "src": "Waxgourd, (chinese preserving melon), raw",
+  "name": "Winter Melon (Raw)",
   "zh": "冬瓜",
   "aliases": [
    "winter melon"
@@ -2017,6 +2122,7 @@
  },
  {
   "src": "Balsam-pear (bitter gourd), pods, raw",
+  "name": "Bitter Melon (Raw)",
   "zh": "苦瓜",
   "aliases": [
    "凉瓜",
@@ -2036,6 +2142,7 @@
  },
  {
   "src": "Gourd, dishcloth (towelgourd), raw",
+  "name": "Loofah (Raw)",
   "zh": "丝瓜",
   "aliases": [
    "水瓜",
@@ -2055,6 +2162,7 @@
  },
  {
   "src": "Yardlong bean, cooked, boiled, drained, without salt",
+  "name": "Yardlong Beans (Boiled)",
   "zh": "豇豆（熟）",
   "aliases": [
    "长豆角",
@@ -2075,6 +2183,7 @@
  },
  {
   "src": "Peas, green, frozen, cooked, boiled",
+  "name": "Frozen Peas (Boiled)",
   "zh": "青豌豆（冷冻，煮）",
   "aliases": [
    "豌豆",
@@ -2095,6 +2204,7 @@
  },
  {
   "src": "Peas, edible-podded, raw",
+  "name": "Mangetout (Raw)",
   "zh": "荷兰豆",
   "aliases": [
    "甜豆",
@@ -2116,6 +2226,7 @@
  },
  {
   "src": "Corn, sweet, yellow, cooked, boiled",
+  "name": "Sweetcorn (Boiled)",
   "zh": "甜玉米（煮）",
   "aliases": [
    "玉米",
@@ -2137,6 +2248,7 @@
  },
  {
   "src": "Corn, sweet, yellow, canned, drained solids",
+  "name": "Tinned Sweetcorn (Drained)",
   "zh": "玉米粒（罐头）",
   "aliases": [
    "甜玉米粒",
@@ -2157,6 +2269,7 @@
  },
  {
   "src": "Eggplant, raw",
+  "name": "Aubergine (Raw)",
   "zh": "茄子",
   "aliases": [
    "矮瓜",
@@ -2177,6 +2290,7 @@
  },
  {
   "src": "Squash, summer, zucchini, raw",
+  "name": "Courgette (Raw)",
   "zh": "西葫芦",
   "aliases": [
    "角瓜",
@@ -2197,6 +2311,7 @@
  },
  {
   "src": "Squash, winter, butternut, cooked, baked",
+  "name": "Butternut Squash (Baked)",
   "zh": "奶油南瓜（烤）",
   "aliases": [
    "胡桃南瓜",
@@ -2216,6 +2331,7 @@
  },
  {
   "src": "Pumpkin, cooked, boiled, drained, without salt",
+  "name": "Pumpkin (Boiled)",
   "zh": "南瓜（煮）",
   "aliases": [
    "倭瓜",
@@ -2236,6 +2352,7 @@
  },
  {
   "src": "Asparagus, cooked, boiled, drained",
+  "name": "Asparagus (Boiled)",
   "zh": "芦笋（水煮）",
   "aliases": [
    "露笋",
@@ -2255,6 +2372,7 @@
  },
  {
   "src": "Beets, cooked, boiled, drained",
+  "name": "Beetroot (Cooked)",
   "zh": "甜菜根（熟）",
   "aliases": [
    "红菜头",
@@ -2275,6 +2393,7 @@
  },
  {
   "src": "Parsnips, cooked, boiled, drained, without salt",
+  "name": "Parsnips (Boiled)",
   "zh": "欧防风（煮）",
   "aliases": [
    "欧洲防风",
@@ -2291,6 +2410,7 @@
  },
  {
   "src": "Okra, cooked, boiled, drained, without salt",
+  "name": "Okra (Boiled)",
   "zh": "秋葵（熟）",
   "aliases": [
    "羊角豆",
@@ -2310,6 +2430,7 @@
  },
  {
   "src": "Coriander (cilantro) leaves, raw",
+  "name": "Fresh Coriander",
   "zh": "香菜",
   "aliases": [
    "芫荽",
@@ -2326,6 +2447,7 @@
  },
  {
   "src": "Watercress, raw",
+  "name": "Watercress",
   "zh": "西洋菜",
   "aliases": [
    "豆瓣菜",
@@ -2345,6 +2467,7 @@
  },
  {
   "src": "Celtuce, raw",
+  "name": "Celtuce (Raw)",
   "zh": "莴笋",
   "aliases": [
    "莴苣",
@@ -2365,6 +2488,7 @@
  },
  {
   "src": "Mountain yam, hawaii, cooked, steamed, without salt",
+  "name": "Chinese Yam (Steamed)",
   "zh": "山药（蒸）",
   "aliases": [
    "淮山",
@@ -2385,6 +2509,7 @@
  },
  {
   "src": "Vegetables, mixed, frozen, unprepared",
+  "name": "Mixed Vegetables (Frozen)",
   "zh": "什锦蔬菜（冷冻）",
   "aliases": [
    "杂菜",
@@ -2405,6 +2530,7 @@
  },
  {
   "src": "Brussels sprouts, cooked, boiled, drained, without salt",
+  "name": "Brussels Sprouts (Boiled)",
   "zh": "抱子甘蓝（水煮）",
   "aliases": [
    "球芽甘蓝",
@@ -2424,6 +2550,7 @@
  },
  {
   "src": "Potatoes, flesh and skin, raw",
+  "name": "Potatoes (Raw, Skin On)",
   "zh": "土豆（生，带皮）",
   "aliases": [
    "马铃薯",
@@ -2444,6 +2571,7 @@
  },
  {
   "src": "Potatoes, boiled, cooked without skin, flesh, without salt",
+  "name": "Potatoes (Boiled, No Skin)",
   "zh": "土豆（去皮水煮）",
   "aliases": [
    "煮土豆",
@@ -2464,6 +2592,7 @@
  },
  {
   "src": "Potatoes, baked, flesh and skin, without salt",
+  "name": "Jacket Potato",
   "zh": "烤土豆（带皮）",
   "aliases": [
    "烤马铃薯",
@@ -2484,6 +2613,7 @@
  },
  {
   "src": "Potatoes, mashed, home-prepared, whole milk and butter added",
+  "name": "Mashed Potato with Milk & Butter",
   "zh": "土豆泥（加奶和黄油）",
   "aliases": [
    "薯泥",
@@ -2504,6 +2634,7 @@
  },
  {
   "src": "Potatoes, french fried, all types, salt not added in processing, frozen",
+  "name": "Oven Chips (Cooked)",
   "zh": "薯条（冷冻，烤箱加热）",
   "aliases": [
    "炸薯条",
@@ -2525,6 +2656,7 @@
  },
  {
   "src": "Potatoes, hash brown, frozen, plain, prepared",
+  "name": "Hash Browns (Cooked)",
   "zh": "薯饼（冷冻，加热）",
   "aliases": [
    "土豆饼",
@@ -2544,6 +2676,7 @@
  },
  {
   "src": "Potato salad, home-prepared",
+  "name": "Potato Salad",
   "zh": "土豆沙拉",
   "aliases": [
    "马铃薯沙拉",
@@ -2563,6 +2696,7 @@
  },
  {
   "src": "Sweet potato, raw, unprepared",
+  "name": "Sweet Potato (Raw)",
   "zh": "红薯（生）",
   "aliases": [
    "地瓜",
@@ -2583,6 +2717,7 @@
  },
  {
   "src": "Sweet potato, cooked, baked in skin, flesh, without salt",
+  "name": "Sweet Potato (Baked, No Skin)",
   "zh": "烤红薯",
   "aliases": [
    "烤地瓜",
@@ -2603,6 +2738,7 @@
  },
  {
   "src": "Sweet potato, cooked, boiled, without skin",
+  "name": "Sweet Potato (Boiled, No Skin)",
   "zh": "红薯（去皮水煮）",
   "aliases": [
    "煮红薯",

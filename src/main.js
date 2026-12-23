@@ -1,11 +1,12 @@
 import { aiBusy, aiEstimateMealText, aiNeedKey, aiPhotoStart, aiReady, aiRunPhotos, saveAiKey } from "./ai.js";
 import { GENERIC, loadGeneric } from "./generic.js";
 import { MAX_G, MAX_NAME, todayStr } from "./lib/util.js";
+import { renameByAi, renameOpen, renameSave } from "./rename.js";
 import { MEAL_DRAFT, aiResume, aiSwitch, draftPortion, draftSave, draftUseFood, dropDrafts, mealConfirm, mealDel, mealPickPortion, mealRecalc } from "./results.js";
 import { lookupBarcode, scanClose, scanLiveStart, scanManualGo, scanPhotoStart, scanSave, scanTorch, scanUseFood, scanWarnRefresh, setScanDraft } from "./scan.js";
 import { addEntry, aiEntryPer100, closeSheet, confirmGuess, deleteEntry, elSheet, guessAmount, openAiEntrySheet, openGuessSheet, openOrphanSheet, openPortionSheet, setGuessAmount, showUndoToast } from "./sheets.js";
 import { REVERT_MIN, setFlash, setViewDate, setViewDateRaw, syncTopbar, viewDate, viewingToday } from "./state.js";
-import { DB, K, UF_KEY, USER_FOODS, dayComplete, foodById, persist, reloadDB, setDayComplete, setUserFoods, storeBroken } from "./store.js";
+import { DB, K, UF_KEY, USER_FOODS, dayComplete, foodById, persist, rawName, reloadDB, setDayComplete, setUserFoods, storeBroken } from "./store.js";
 import { presetOf, setTrainingMin, toggleTraining, trainingKcal, trainingMin, trainingOfView } from "./training.js";
 import { doExport, importInput, renderExport } from "./views/export.js";
 import { renderLibrary } from "./views/library.js";
@@ -18,12 +19,14 @@ import { voiceCancel, voiceStart, voiceStop } from "./voice.js";
    模块地图（v2.0 从单文件 index.html 按原有分节拆出，行为不变）：
      build.js            发布常数（周报校准后改这里）
      data/foods.js       内置食物库、个人食物覆盖层（UF_SAME_AS / UF_FIX）
+     data/names.js       个人食物和旧流水的英文名
      data/logfix.js      流水逐条更正
      lib/*               纯计算：交叉校验、AI/条形码数据解析、排序、日期、备份合并（tests/unit 覆盖）
      store.js            localStorage 读写、食物查找
      state.js            正在看哪一天、刚记的那条（闪一下）
      sheets.js           底部弹出面板、撤销条、记录增删改
      ai.js               AI 识别：提示词、发请求、「AI 记录」拍照流程（Claude API / ChatAnywhere）
+     rename.js           改食物名：手动改，或让 AI 把剩下的中文名改成英文
      results.js          AI 识别结果面板：核对、改、存、记
      scan.js             条形码
      voice.js            语音记录（浏览器语音识别转文字，再交给 ai.js）
@@ -56,7 +59,7 @@ document.querySelector(".tabs").addEventListener("click", function (ev) {
 
 /* 快速连点保护：这些动作依赖面板还开着 */
 export var NEED_SHEET = { "pick-portion": 1, "pick-grams": 1, "confirm-grams": 1, "confirm-guess": 1, "delete-entry": 1, "pick-amount": 1, "meal-del": 1, "meal-confirm": 1, "meal-portion": 1, "ai-entry-save": 1,
-                   "ai-switch": 1, "ai-force": 1, "draft-portion": 1, "draft-log": 1, "draft-save": 1, "draft-use-food": 1,
+                   "ai-switch": 1, "ai-force": 1, "rename-open": 1, "rename-save": 1, "draft-portion": 1, "draft-log": 1, "draft-save": 1, "draft-use-food": 1,
                    "scan-save": 1, "scan-use-food": 1, "scan-ai-label": 1, "scan-manual-go": 1, "scan-retry": 1, "scan-guess": 1 };
 document.addEventListener("click", function (ev) {
   var b = ev.target.closest("[data-act]");
@@ -164,7 +167,7 @@ document.addEventListener("click", function (ev) {
     ae.protein = Math.round(per2.protein * g2 / 100 * 10) / 10;
     ae.fat = Math.round(per2.fat * g2 / 100 * 10) / 10;
     ae.carb = Math.round(per2.carb * g2 / 100 * 10) / 10;
-    if (nEl2 && nEl2.value.trim()) ae.name_raw = nEl2.value.trim().slice(0, MAX_NAME);
+    if (nEl2 && nEl2.value.trim() && nEl2.value.trim() !== rawName(ae.name_raw)) ae.name_raw = nEl2.value.trim().slice(0, MAX_NAME);
     setFlash(ae.id);
     persist(K.log, DB.log);
     closeSheet();
@@ -204,6 +207,15 @@ document.addEventListener("click", function (ev) {
   else if (act === "ai-force") { closeSheet(); if (!aiReady()) aiNeedKey(); else if (!aiBusy) aiRunPhotos(null); }
   else if (act === "ai-switch") aiSwitch(b.getAttribute("data-kind"));
   else if (act === "ai-resume") aiResume();
+  else if (act === "rename-open") renameOpen(foodId);
+  else if (act === "rename-save") {
+    renameSave(foodId, replaceId);
+    if (activeTab() === "library") renderLibrary(); else renderToday();
+  }
+  else if (act === "ai-rename") {
+    if (!aiReady()) aiNeedKey();
+    else if (!aiBusy) { b.disabled = true; b.textContent = "正在改，一般半分钟内…"; renameByAi().then(function () { if (activeTab() === "library") renderLibrary(); }); }
+  }
   else if (act === "ai-discard") { dropDrafts(); renderAiMod(); }
   else if (act === "draft-portion") draftPortion(parseInt(b.getAttribute("data-i"), 10));
   else if (act === "draft-log" || act === "draft-save") draftSave(act === "draft-log");

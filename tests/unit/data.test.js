@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { BUILD } from "../../src/build.js";
-import { FOOD_LIBRARY, UF_FIX } from "../../src/data/foods.js";
+import { FOOD_LIBRARY, UF_FIX, UF_SAME_AS } from "../../src/data/foods.js";
 import { LOG_FIX } from "../../src/data/logfix.js";
+import { RAW_NAMES, UF_NAMES } from "../../src/data/names.js";
 import { applyLogFixesTo } from "../../src/lib/logfix.js";
+import { hasZh, tidyName } from "../../src/lib/names.js";
+import { MAX_NAME } from "../../src/lib/util.js";
 
 /* 每周复盘改数据时的护栏 */
 describe("food library integrity", () => {
@@ -19,6 +22,34 @@ describe("food library integrity", () => {
   });
   it("overlay fixes keep their default portion valid", () => {
     for (const [id, fx] of Object.entries(UF_FIX)) if (fx.portions) expect(fx.portions.map(p => p.label), id).toContain(fx.default_portion);
+  });
+});
+
+/* v2.7：食物名一律英文、写法统一；每周复盘加新名字时这里会拦住写错的 */
+describe("English names", async () => {
+  const fs = await import("node:fs");
+  const generic = JSON.parse(fs.readFileSync(new URL("../../data/generic-foods.json", import.meta.url), "utf8")).foods;
+  const shown = [...FOOD_LIBRARY.map(f => [f.id, f.name]), ...generic.map(f => [f.id, f.name]), ...Object.entries(UF_NAMES), ...Object.entries(RAW_NAMES)];
+  it("no Chinese, not too long, and already in the standard form", () => {
+    for (const [k, n] of shown) {
+      expect(hasZh(n), k).toBe(false);
+      expect(n.length, k).toBeLessThanOrEqual(MAX_NAME);
+      expect(tidyName(n), k).toBe(n);
+    }
+  });
+  it("library and generic foods keep their Chinese name for search", () => {
+    for (const f of [...FOOD_LIBRARY, ...generic]) expect(hasZh(f.aka), f.id).toBe(true);
+  });
+  it("foods that are still listed separately never share a name", () => {
+    const seen = {}, dup = [];
+    for (const [id, n] of [...FOOD_LIBRARY.map(f => [f.id, f.name]), ...Object.entries(UF_NAMES).filter(([id]) => !UF_SAME_AS[id])]) {
+      if (seen[n.toLowerCase()]) dup.push(`${n}: ${seen[n.toLowerCase()]} / ${id}`);
+      seen[n.toLowerCase()] = id;
+    }
+    expect(dup).toEqual([]);
+  });
+  it("merged entries point straight at a live one (no chains)", () => {
+    for (const [from, to] of Object.entries(UF_SAME_AS)) expect(UF_SAME_AS[to], from).toBeUndefined();
   });
 });
 
@@ -64,7 +95,7 @@ describe("generic food library (data/generic-foods.json)", async () => {
     }
   });
   /* USDA 数值本身如此、不是串行：干木耳纤维约 70 g，USDA 按碳水全算 4 kcal；黑醋里有不算碳水的有机酸 */
-  const KNOWN = { "木耳（干）": 1, "意大利黑醋": 1 };
+  const KNOWN = { "Dried Wood Ear Mushrooms": 1, "Balsamic Vinegar": 1 };
   it("energy roughly matches 4/9/4 + 2·fibre (+7·alcohol for drinks) for nearly every food", () => {
     const off = foods.filter(f => {
       const p = f.per_100g, calc = 4 * p.protein + 9 * p.fat + 4 * p.carb + 2 * (f.fiber || 0);

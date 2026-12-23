@@ -1,7 +1,9 @@
 import { FOOD_LIBRARY, UF_FIX, UF_SAME_AS } from "./data/foods.js";
 import { LOG_FIX } from "./data/logfix.js";
-import { genericById } from "./generic.js";
+import { RAW_NAMES, UF_NAMES } from "./data/names.js";
+import { genericById, setGenericView } from "./generic.js";
 import { applyLogFixesTo } from "./lib/logfix.js";
+import { tidyName } from "./lib/names.js";
 
 /* ── 存储（键名一经发布不得更改，设计 §4.6）──────────────── */
 export var K = {
@@ -91,10 +93,40 @@ export function ufView(f) {
     for (var k in fx) if (fx.hasOwnProperty(k) && k !== "why") o[k] = fx[k];
     o.fix_why = fx.why;
   }
-  if (o.note) o.note = String(o.note).replace(/^(AI 识别：)+/, "AI 识别：");  /* 老条目前缀加了两遍 */
-  return o;
+  /* 老条目前缀加了两遍；早期的 AI 备注里混着字段名，换成人话 */
+  if (o.note) o.note = String(o.note).replace(/^(AI 识别：)+/, "AI 识别：").replace(/\b(pack_grams|pack_kcal|per_100g|portions|read)\b/g, function (w) { return NOTE_WORDS[w]; });
+  /* 名字（v2.7 纯英文）：优先级见 data/names.js 开头；存着的原名留作搜索用的别名 */
+  o.name = UF_NAMES[f.id] || tidyName(o.name);
+  return named(withAka(o, [fx && fx.name, f.name]));
 }
-export function allFoodsRaw() { return FOOD_LIBRARY.concat(USER_FOODS.map(ufView)); }
+var NOTE_WORDS = { pack_grams: "整包克数", pack_kcal: "整包热量", per_100g: "每 100 克", portions: "份量", read: "读数" };
+function withAka(f, more) {
+  f.aka = [f.aka].concat(more).filter(function (x, i, a) { return x && x !== f.name && a.indexOf(x) === i; }).join("|");
+  return f;
+}
+/* 他在食物面板里改的名字盖在最上面，哪种食物都能改（改名只存在 settings.names，不动食物本身） */
+export function customName(key) {
+  var m = DB.settings.names, n = m && typeof m === "object" ? m[key] : null;
+  return typeof n === "string" && n ? n : null;
+}
+export function named(f) {
+  var n = f && customName(f.id);
+  return n && n !== f.name ? withAka(Object.assign({}, f, { name: n }), [f.name]) : f;
+}
+setGenericView(named);
+export function setCustomNames(map) {
+  if (!DB.settings.names || typeof DB.settings.names !== "object") DB.settings.names = {};
+  Object.keys(map).forEach(function (k) { if (map[k]) DB.settings.names[k] = map[k]; else delete DB.settings.names[k]; });
+  persist(K.settings, DB.settings);
+}
+/* 流水里一条记录显示什么名字：有对应食物的跟着食物走（改了名旧记录也跟着变），没有的查 RAW_NAMES */
+export function rawName(n) { return customName("raw:" + n) || (RAW_NAMES.hasOwnProperty(n) ? RAW_NAMES[n] : n); }
+export function entryName(e) {
+  if (!e.food_id) return rawName(e.name_raw || e.name || "旧记录");
+  var f = foodById(e.food_id);
+  return f ? f.name : rawName(e.name || e.name_raw || "旧记录");
+}
+export function allFoodsRaw() { return FOOD_LIBRARY.map(named).concat(USER_FOODS.map(ufView)); }
 /* 搜索、快速记录、食物库都用这个：与正式条目重复的个人条目只留正式那一条 */
 export function allFoods() { return allFoodsRaw().filter(function (f) { return !UF_SAME_AS[f.id]; }); }
 
@@ -102,7 +134,7 @@ export function allFoods() { return allFoodsRaw().filter(function (f) { return !
 export function foodById(id) {
   var all = allFoodsRaw();
   for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
-  return genericById(id);   /* 通用食物库（下载好之后才有） */
+  return named(genericById(id));   /* 通用食物库（下载好之后才有） */
 }
 
 export function entriesOn(date) {

@@ -107,6 +107,11 @@ input { font: inherit; color: inherit; }
 /* 识别结果面板：认成哪种 + 换一种；关掉没存的在 AI 记录上面留一行 */
 .kindrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .kindrow .tag { font-family: var(--f-label); font-size: 14px; font-weight: 700; }
+.nm-row { display: flex; align-items: flex-start; gap: 8px; }
+.nm-row .nm { flex: 1; min-width: 0; }
+.nm-edit { flex: none; color: var(--text-dim); font-size: 17px; line-height: 1; padding: 4px; margin: -2px -4px 0 0; }
+.nm-row .nm-save { width: auto; flex: none; padding: 9px 14px; }
+.zhbar { display: flex; flex-direction: column; gap: 8px; padding: 10px; margin-bottom: 12px; border: 1px dashed var(--brass); border-radius: 9px; font-size: 13px; }
 .pend { display: flex; align-items: center; border: 1px dashed var(--brass); border-radius: 9px; }
 .pend-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 9px 4px 9px 10px; font-size: 13px; }
 .pend-go .k { color: var(--text-dim); flex: none; }

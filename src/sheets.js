@@ -1,6 +1,7 @@
-import { MAX_G, MAX_KCAL, esc, kcalOf, newId, protOf } from "./lib/util.js";
+import { MAX_G, MAX_KCAL, MAX_NAME, esc, kcalOf, newId, protOf } from "./lib/util.js";
 import { entryTs, setFlash } from "./state.js";
-import { DB, K, foodById, lastGramsOf, persist } from "./store.js";
+import { icon } from "./icons.js";
+import { DB, K, entryName, foodById, lastGramsOf, persist, rawName } from "./store.js";
 import { clearSearch, quickToggleBtn, renderToday } from "./views/today.js";
 
 
@@ -52,7 +53,7 @@ export function openPortionSheet(foodId, replaceId, fromPhoto) {
       '<span class="g">' + kcalOf(f, lastG) + ' kcal</span></button>');
   }
   openSheet(
-    '<div class="sheet-h"><div class="nm">' + esc(f.name) + '</div><div class="meta">' + meta + '</div></div>' +
+    '<div class="sheet-h"><div class="nm-row" id="nm-row"><div class="nm">' + esc(f.name) + '</div><button class="nm-edit" data-act="rename-open" aria-label="改名字">' + icon("edit") + '</button></div><div class="meta">' + meta + '</div></div>' +
     '<div class="sheet-b" data-food="' + f.id + '" data-replace="' + (replaceId || "") + '">' +
       (fromPhoto ? '<div class="note">照片里的条形码是你存过的这样东西，直接打开了，没有调用 AI。<button class="lnk" data-act="ai-force">不是它，或者数不对：让 AI 认</button></div>' : '') +
       '<div class="mod-title">选份量</div>' +
@@ -85,7 +86,7 @@ export function entryFixNote(id) {
 /* 库里已下架/改名的历史条目：只允许删除，不能编辑 */
 export function openOrphanSheet(entry, id) {
   openSheet(
-    '<div class="sheet-h"><div class="nm">' + esc(entry.name || entry.name_raw || "旧记录") + '</div>' +
+    '<div class="sheet-h"><div class="nm">' + esc(entryName(entry)) + '</div>' +
     '<div class="meta">' + (entry.kcal || 0) + ' kcal · ' +
     (entry.ai ? 'AI 估算条目：要改数值请删除后重新估算' : '该食物已不在当前食物库中，只能删除') + '</div></div>' +
     '<div class="sheet-b" data-replace="' + id + '">' +
@@ -137,7 +138,7 @@ export function openGuessSheet(prefill, editId) {
     '<div class="meta">拍下外包装＋营养成分表存进「待入库」，之后按照片精确回算</div></div>' +
     '<div class="sheet-b" data-replace="' + (editId || "") + '">' +
       '<div class="field"><label>名称</label>' +
-      '<input id="in-gname" type="text" placeholder="例：Tesco 意面沙拉" value="' + esc(old ? old.name_raw : prefill) + '"></div>' +
+      '<input id="in-gname" type="text" placeholder="例：Tesco Pasta Salad" value="' + esc(old ? rawName(old.name_raw) : prefill) + '"></div>' +
       '<div class="field"><label>吃了多少</label>' +
       '<div class="seg c4" id="amount-seg">' + amountBtns + '</div></div>' +
       '<div class="field"><label>估计热量（你吃掉的部分，kcal）</label>' +
@@ -278,10 +279,10 @@ export function aiEntryPer100(e) {
 export function openAiEntrySheet(e, id) {
   var per = aiEntryPer100(e);
   openSheet(
-    '<div class="sheet-h"><div class="nm">' + esc(e.name_raw || "AI 估算") + '</div>' +
+    '<div class="sheet-h"><div class="nm">' + esc(rawName(e.name_raw || "AI 估算")) + '</div>' +
     '<div class="meta">AI 估算条目 · 每 100 g 约 ' + Math.round(per.kcal) + ' kcal</div></div>' +
     '<div class="sheet-b" data-replace="' + id + '">' +
-      '<div class="field"><label>名称</label><input id="in-ai-name" type="text" value="' + esc(e.name_raw || "") + '"></div>' +
+      '<div class="field"><label>名称</label><input id="in-ai-name" type="text" maxlength="' + MAX_NAME + '" value="' + esc(rawName(e.name_raw || "")) + '"></div>' +
       '<div class="field"><label>克数</label><input id="in-ai-g" type="number" inputmode="decimal" min="1" max="' + MAX_G + '" value="' + (e.grams || "") + '"></div>' +
       '<div class="note" id="ai-g-preview">= ' + (e.kcal || 0) + ' kcal</div>' +
       '<button class="btn solid" data-act="ai-entry-save">更新</button>' +

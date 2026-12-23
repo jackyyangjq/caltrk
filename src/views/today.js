@@ -3,12 +3,13 @@ import { BUILD } from "../build.js";
 import { FOOD_LIBRARY, UF_SAME_AS } from "../data/foods.js";
 import { GENERIC, eatenGeneric, searchGeneric } from "../generic.js";
 import { icon } from "../icons.js";
+import { matcher } from "../lib/names.js";
 import { QUICK_N, autoCount, autoPool, dropQuick, isPinned, normQuick, pinQuick } from "../lib/quick.js";
 import { addedCmpOf, agoLabelAt, rankChips, recentCmpOf, usageStatsOf } from "../lib/ranking.js";
 import { MEAL_ORDER, dateShift, dayLabel, dayTotals, esc, kcalOf, mealOf, nowTs, todayStr, weekdayOf } from "../lib/util.js";
 import { pendingHtml } from "../results.js";
 import { entriesOfView, flashId, setFlash, syncTopbar, viewDate, viewingToday } from "../state.js";
-import { DB, K, allFoods, dayComplete, entriesOn, foodById, lastGramsOf, persist, storeBroken } from "../store.js";
+import { DB, K, allFoods, dayComplete, entryName, entriesOn, foodById, lastGramsOf, persist, storeBroken } from "../store.js";
 import { TRAINING_PRESETS, trainingKcal, trainingMin, trainingOfView, trainingOn } from "../training.js";
 import { VOICE_MAX_S, voiceSt } from "../voice.js";
 
@@ -279,9 +280,8 @@ export function renderQuickBody() {
   var el = document.getElementById("quick-body");
   var h = "";
   if (searchQuery) {
-    var q = searchQuery.toLowerCase();
     var u = usageStats();
-    var hits = allFoods().filter(function (f) { return (f.name + "|" + (f.aka || "")).toLowerCase().indexOf(q) >= 0 || f.id.indexOf(q) >= 0; });
+    var hits = allFoods().filter(matcher(searchQuery));
     hits.sort(recentCmp(u));   /* 最近吃过的排最上面 */
     var gen = searchGeneric(searchQuery, 12, u);
     h += '<div class="results">';
@@ -359,7 +359,7 @@ export function renderTodayBottom() {
       h += '<div class="meal-h"><span class="m">' + meal + '</span><span class="s">' + sum + '</span></div>';
       group.forEach(function (e) {
         var dotCls = e.pending ? "guess" : (e.confidence === "high" ? "hi" : "lo");
-        var nm = e.food_id ? e.name : (e.name_raw + "（估）");
+        var nm = entryName(e) + (e.food_id ? "" : "（估）");
         var q = e.pending
           ? "待入库" + (e.amount_note && e.amount_note !== "全部" ? " · " + esc(e.amount_note) : "")
           : esc(e.portion || (e.grams + " g"));

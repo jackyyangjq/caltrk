@@ -84,7 +84,8 @@ export function saveAiKey() {
    食物名一律英文（用户要求「纯英文名字」），zh 只用来搜索；规则三处共用，改一处就都改。 */
 var NAME_RULE = "name 一律用英文（英式拼写），不要出现中文：有品牌的，品牌按官方写法放最前（Tesco、Tesco Finest、M&S、Co-op、Sainsbury's、Müller），后面是产品名；" +
   "没有品牌的菜写英国人常用的英文菜名（番茄炒蛋写 Tomato & Egg Stir-Fry，米饭写 Rice (Cooked)）；每个实词首字母大写，and、with、in、of 小写，不要整词大写；" +
-  "不写宣传语和包装重量，45 个字符以内，但口味、脂肪含量、部位这类能区分产品的词要保留；zh 写对应的中文名（品牌照抄英文），只用来搜索；";
+  "不写宣传语和包装重量，45 个字符以内，但口味、脂肪含量、部位这类能区分产品的词要保留；";
+var ZH_RULE = "zh 写对应的中文名（品牌照抄英文），只用来搜索；";
 var LABEL_FORMAT = '{"name":"英文名","zh":"中文名","per_100g":{"kcal":0,"protein":0,"fat":0,"carb":0},' +
   '"portions":[{"label":"整包","grams":0}],"default_portion":"整包",' +
   '"pack_grams":整包或每份的克数(标签没写就用null),"pack_kcal":同一份量对应的总热量(没写就用null),' +
@@ -107,10 +108,13 @@ export var AI_SYS_PHOTO = "你是食物照片识别器。用户要么拍一样�
   '{"kind":"package 或 meal","package":' + LABEL_FORMAT + ',"items":[' + MEAL_FORMAT + '],"note":"整体假设与不确定性"}。' +
   "怎么判断：照片里只有一种包装食品（哪怕只拍到成分表或条形码，或者包装和倒出来的同一样东西一起拍）→ kind 写 package，填 package，items 写空数组；" +
   "盘子、碗里的饭菜，散装的水果面包，或者两样以上不同的东西（不管有没有包装）→ kind 写 meal，填 items，package 写 null。" +
-  "命名规则：" + NAME_RULE + "package 的规则：" + LABEL_RULES + "items 的规则：" + MEAL_RULES;
-export var AI_SYS_LABEL = "你是营养标签识别器。只输出一个 JSON 对象，不要任何其他文字。格式：" + LABEL_FORMAT + "。规则：" + NAME_RULE + LABEL_RULES;
+  "命名规则：" + NAME_RULE + ZH_RULE + "package 的规则：" + LABEL_RULES + "items 的规则：" + MEAL_RULES;
+export var AI_SYS_LABEL = "你是营养标签识别器。只输出一个 JSON 对象，不要任何其他文字。格式：" + LABEL_FORMAT + "。规则：" + NAME_RULE + ZH_RULE + LABEL_RULES;
 export var AI_SYS_MEAL = "你是饮食热量估算器。用户给出一餐的照片或文字描述；文字可能是语音转写的，会有同音错字，按吃饭的语境理解。只输出一个 JSON 对象，不要任何其他文字。格式：" +
-  '{"items":[' + MEAL_FORMAT + '],"note":"整体假设与不确定性"}。规则：' + NAME_RULE + MEAL_RULES;
+  '{"items":[' + MEAL_FORMAT + '],"note":"整体假设与不确定性"}。规则：' + NAME_RULE + ZH_RULE + MEAL_RULES;
+/* 食物库页「让 AI 改成英文」（rename.js）：一次给一串带中文的名字 */
+export var AI_SYS_NAMES = "你是食物名翻译员。用户给出一串带编号的食物名（中文，或中英混写），你给每一样起英文名。只输出一个 JSON 对象，不要任何其他文字。格式：" +
+  '{"names":[{"n":1,"name":"英文名"}]}。每个编号都要有。规则：' + NAME_RULE + "名字里已有的英文品牌和产品名照用；不要添加原名里没有的品牌和口味。";
 
 /* 思考深度（effort）：读图和估份量要多想一点；纯文字估算和上网查找用 low，快、省 */
 export var AI_EFFORT = { photo: "medium", text: "low", web: "low", review: "medium" };
@@ -208,10 +212,10 @@ export function setAiBusy(msg) { aiBusy = !!msg; aiBusyMsg = msg || ""; renderAi
    res.via 是这次实际用的哪家。opts 同 aiRequest，另有 failHint：失败提示里加的一句 */
 export function aiChat(sys, userContent, onOk, opts) {
   opts = opts || {};
-  if (aiBusy && !opts.cont) return;   /* cont：照片已经在读了（「识别中」是自己占的），接着发请求 */
+  if (aiBusy && !opts.cont) return Promise.resolve();   /* cont：照片已经在读了（「识别中」是自己占的），接着发请求 */
   setAiBusy("AI 正在分析，一般半分钟内；没读全要上网查时会久一些。");
   var t0 = performance.now();
-  routed(function () { return aiRequest(AI_MODEL, sys, userContent, opts); },
+  return routed(function () { return aiRequest(AI_MODEL, sys, userContent, opts); },
          function () { return caRequest(caModel(), sys, userContent); }).then(function (res) {
     if (res.fellBack && !fallbackNoted) {
       fallbackNoted = true;
