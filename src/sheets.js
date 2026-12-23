@@ -1,7 +1,7 @@
 import { MAX_G, MAX_KCAL, MAX_NAME, esc, kcalOf, newId, protOf } from "./lib/util.js";
 import { entryTs, setFlash } from "./state.js";
 import { icon } from "./icons.js";
-import { DB, K, entryName, foodById, lastGramsOf, persist, rawName } from "./store.js";
+import { DB, K, entryName, foodById, USER_FOODS, lastGramsOf, persist, rawName } from "./store.js";
 import { clearSearch, quickToggleBtn, renderToday } from "./views/today.js";
 
 
@@ -37,8 +37,8 @@ elBackdrop.addEventListener("click", function (ev) { if (ev.target === elBackdro
 export function openPortionSheet(foodId, replaceId, fromPhoto) {
   var f = foodById(foodId);
   if (!f) return;
-  var meta = "每 100 g · " + f.per_100g.kcal + " kcal · 蛋白 " + f.per_100g.protein +
-             " g · 脂肪 " + f.per_100g.fat + " g · 碳水 " + f.per_100g.carb + " g";
+  var meta = "每 100 g：" + f.per_100g.kcal + " kcal · 蛋白 " + f.per_100g.protein +
+             " · 脂肪 " + f.per_100g.fat + " · 碳水 " + f.per_100g.carb;
   var rows = f.portions.map(function (p, i) {
     var hi = (p.label === f.default_portion) ? " hi" : "";
     return '<button class="p' + hi + '" data-act="pick-portion" data-i="' + i + '">' +
@@ -66,6 +66,8 @@ export function openPortionSheet(foodId, replaceId, fromPhoto) {
       (entryFixNote(replaceId)) +
       (f.note ? '<div class="note">' + esc(f.note) + '</div>' : '') +
       quickToggleBtn(f.id, true) +
+      /* 删除我的食物：从食物库那一页挪到这里（v2.8），改旧记录时不出现，免得和「删除这条记录」混 */
+      (!replaceId && USER_FOODS.some(function (x) { return x.id === f.id; }) ? '<button class="btn danger" data-act="del-userfood" data-food="' + f.id + '">从我的食物里删除</button>' : '') +
       (replaceId ? '<button class="btn danger" data-act="delete-entry">删除这条记录</button>' : '') +
     '</div>');
   var gi = document.getElementById("in-grams");

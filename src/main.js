@@ -1,5 +1,6 @@
 import { aiBusy, aiEstimateMealText, aiNeedKey, aiPhotoStart, aiReady, aiRunPhotos, saveAiKey } from "./ai.js";
 import { GENERIC, loadGeneric } from "./generic.js";
+import { icon } from "./icons.js";
 import { MAX_G, MAX_NAME, todayStr } from "./lib/util.js";
 import { renameByAi, renameOpen, renameSave } from "./rename.js";
 import { MEAL_DRAFT, aiResume, aiSwitch, draftPortion, draftSave, draftUseFood, dropDrafts, mealConfirm, mealDel, mealPickPortion, mealRecalc } from "./results.js";
@@ -9,8 +10,9 @@ import { REVERT_MIN, setFlash, setViewDate, setViewDateRaw, syncTopbar, viewDate
 import { DB, K, UF_KEY, USER_FOODS, dayComplete, foodById, persist, rawName, reloadDB, setDayComplete, setUserFoods, storeBroken } from "./store.js";
 import { presetOf, setTrainingMin, toggleTraining, trainingKcal, trainingMin, trainingOfView } from "./training.js";
 import { doExport, importInput, renderExport } from "./views/export.js";
-import { renderLibrary } from "./views/library.js";
-import { dismissBanner, elSearch, histExpanded, initQuick, quickEdit, quickHas, quickSet, refreshQuickToggles, renderAiMod, renderBanner, renderQuickBody, renderToday, renderTodayBottom, searchQuery, setHistExpanded, setQuickEdit } from "./views/today.js";
+import { openHelp } from "./views/help.js";
+import { libAll, renderLibrary, setLibAll } from "./views/library.js";
+import { dismissBanner, elSearch, histExpanded, initQuick, quickEdit, quickHas, quickSet, refreshQuickToggles, renderAiMod, renderBanner, renderQuickBody, renderToday, renderTodayBottom, searchQuery, setHistExpanded, setQuickEdit, showAllHits } from "./views/today.js";
 import { renderWeight, saveWeight, setWeightCtx, stepKg } from "./views/weight.js";
 import { setTrendRange } from "./views/weightChart.js";
 import { voiceCancel, voiceStart, voiceStop } from "./voice.js";
@@ -59,7 +61,7 @@ document.querySelector(".tabs").addEventListener("click", function (ev) {
 
 /* 快速连点保护：这些动作依赖面板还开着 */
 export var NEED_SHEET = { "pick-portion": 1, "pick-grams": 1, "confirm-grams": 1, "confirm-guess": 1, "delete-entry": 1, "pick-amount": 1, "meal-del": 1, "meal-confirm": 1, "meal-portion": 1, "ai-entry-save": 1,
-                   "ai-switch": 1, "ai-force": 1, "rename-open": 1, "rename-save": 1, "draft-portion": 1, "draft-log": 1, "draft-save": 1, "draft-use-food": 1,
+                   "ai-switch": 1, "ai-force": 1, "rename-open": 1, "del-userfood": 1, "rename-save": 1, "draft-portion": 1, "draft-log": 1, "draft-save": 1, "draft-use-food": 1,
                    "scan-save": 1, "scan-use-food": 1, "scan-ai-label": 1, "scan-manual-go": 1, "scan-retry": 1, "scan-guess": 1 };
 document.addEventListener("click", function (ev) {
   var b = ev.target.closest("[data-act]");
@@ -144,13 +146,17 @@ document.addEventListener("click", function (ev) {
     toggleTraining(b.getAttribute("data-type"));
     renderTodayBottom();
   }
+  else if (act === "help") openHelp(b.getAttribute("data-k"));
+  else if (act === "more-hits") showAllHits();
+  else if (act === "lib-all") setLibAll(!libAll);
   else if (act === "hist-toggle") { setHistExpanded(!histExpanded); renderTodayBottom(); }
   else if (act === "del-userfood") {
     if (b.getAttribute("data-armed")) {
       var ufid = b.getAttribute("data-food");
       setUserFoods(USER_FOODS.filter(function (f) { return f.id !== ufid; }));
       persist(UF_KEY, USER_FOODS);
-      renderLibrary();
+      closeSheet();
+      if (activeTab() === "library") renderLibrary(); else renderToday();
     } else { b.setAttribute("data-armed", "1"); b.textContent = "确认删除？"; }
   }
   else if (act === "ai-entry-save") {
@@ -294,7 +300,11 @@ document.addEventListener("change", function (ev) {
 /* ── 启动与刷新 ─────────────────────────────────────────── */
 export var shownDate = todayStr();
 setViewDateRaw(shownDate);           /* 每次打开都从今天开始看 */
-document.getElementById("tb-date").textContent = shownDate;
+syncTopbar();
+[["today", "day"], ["weight", "scale"], ["library", "book"], ["export", "share"]].forEach(function (x) {
+  var tb = document.querySelector('.tabs [data-tab="' + x[0] + '"]');
+  tb.innerHTML = icon(x[1]) + "<span>" + tb.textContent + "</span>";
+});
 switchTab("today");
 /* 通用食物库在后台下载，好了就刷新搜索结果、快速记录和食物库（不动输入框） */
 /* 快速记录的初始内容（v2.4 第一次打开时）要等它：吃过的通用食物也算在当时自动排出来的那几个里 */
@@ -310,7 +320,7 @@ export function refreshIfNeeded(force) {
   if (dateChanged) {
     shownDate = t;
     setViewDateRaw(t);             /* 跨午夜：回到新的今天，别把今天的饭记进昨天 */
-    document.getElementById("tb-date").textContent = t;
+    syncTopbar();
   }
   if (dateChanged || force) {
     /* 正在输入时不强刷，避免清掉输入了一半的内容 */

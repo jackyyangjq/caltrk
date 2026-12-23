@@ -17,6 +17,7 @@ export var MEAL_ORDER = ["早餐", "午餐", "晚餐", "夜宵"];
 
 export var WD_CN = ["日", "一", "二", "三", "四", "五", "六"];
 export function weekdayOf(date) { return "周" + WD_CN[new Date(date + "T12:00").getDay()]; }
+export function longDate(date) { return Number(date.slice(5, 7)) + " 月 " + Number(date.slice(8)) + " 日 " + weekdayOf(date); }   /* 顶栏右上角 */
 export function dayLabel(date) { return date.slice(5).replace("-", "/") + " " + weekdayOf(date); }
 
 export function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }

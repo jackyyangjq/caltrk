@@ -8,6 +8,7 @@ import { QUICK_N, autoCount, autoPool, dropQuick, isPinned, normQuick, pinQuick 
 import { addedCmpOf, agoLabelAt, rankChips, recentCmpOf, usageStatsOf } from "../lib/ranking.js";
 import { MEAL_ORDER, dateShift, dayLabel, dayTotals, esc, kcalOf, mealOf, nowTs, todayStr, weekdayOf } from "../lib/util.js";
 import { pendingHtml } from "../results.js";
+import { helpBtn } from "./help.js";
 import { entriesOfView, flashId, setFlash, syncTopbar, viewDate, viewingToday } from "../state.js";
 import { DB, K, allFoods, dayComplete, entryName, entriesOn, foodById, lastGramsOf, persist, storeBroken } from "../store.js";
 import { TRAINING_PRESETS, trainingKcal, trainingMin, trainingOfView, trainingOn } from "../training.js";
@@ -71,12 +72,13 @@ export function refreshQuickToggles(id) {
     b.textContent = quickToggleText(on, b.hasAttribute("data-big"));
   });
 }
-/* 搜索结果里的一行（食物库、我的食物、通用库共用），右边带「快速记录」开关 */
+/* 搜索结果里的一行（食物库、我的食物、通用库共用）：名字占满一行、长了折行，份量和热量放下面。
+   「快速记录」开关只在编辑快速记录时出现（v2.8：平时挤占名字），别的时候在食物面板里加 */
 function foodRow(f) {
   var dp = f.portions.find(function (p) { return p.label === f.default_portion; }) || f.portions[0];
-  return '<div class="r-row"><button class="r-item" data-act="open-food" data-food="' + f.id + '">' +
+  return '<div class="r-row"><button class="r-item lib-item" data-act="open-food" data-food="' + f.id + '">' +
     '<span class="nm"><i class="dot ' + (f.confidence === "high" ? "hi" : "lo") + '"></i><span>' + esc(f.name) + '</span></span>' +
-    '<span class="kc">' + esc(dp.label) + ' · ' + kcalOf(f, dp.grams) + '</span></button>' + quickToggleBtn(f.id) + '</div>';
+    '<span class="kc">' + esc(dp.label) + ' · ' + kcalOf(f, dp.grams) + ' kcal</span></button>' + (quickEdit ? quickToggleBtn(f.id) : icon("chev")) + '</div>';
 }
 export function bannerDismissedToday(kind) {
   var d = DB.settings.banner_dismiss || {};
@@ -132,73 +134,98 @@ export function renderBanner() {
   el.style.display = html ? "" : "none";
 }
 
-/* 近 7 天卡片：单日波动大，「有没有吃超」看周均才算数；晨重也看周均 */
+/* 过去 7 天（v2.8 由「近 7 天」和「过去 7 天」两张卡合成）：日均、每天一根柱子、晨重均值，要看细的再展开逐日明细 */
+export var histExpanded = false;
+export function setHistExpanded(v) { histExpanded = v; }
+var TRAIN_CN = { strength: "力", incline: "坡", stairs: "梯" };
 export function renderWeekMod(today) {
-  var byDay = {};
+  var byDay = {}, first = null;
   DB.log.forEach(function (e) {
     var d = (e.ts || "").slice(0, 10);
-    if (!d || d === today) return;
-    byDay[d] = (byDay[d] || 0) + (e.kcal || 0);
+    if (!d) return;
+    if (!first || d < first) first = d;
+    if (d === today) return;
+    var r = byDay[d] || (byDay[d] = { kcal: 0, prot: 0, carb: 0, fat: 0 });
+    r.kcal += e.kcal || 0; r.prot += e.protein || 0; r.carb += e.carb || 0; r.fat += e.fat || 0;
   });
-  var days = [], compl = 0;
-  for (var i = 1; i <= 7; i++) {
-    var d = dateShift(today, -i);
-    if (byDay[d] != null) { days.push(byDay[d]); if (dayComplete(d)) compl++; }
+  DB.training.forEach(function (r) { if (r.date && (!first || r.date < first)) first = r.date; });
+  var dates = [];
+  for (var i = 1; i <= 14; i++) { var dd = dateShift(today, -i); if (first && dd >= first) dates.push(dd); }
+  var h = '<div class="mod"><div class="mod-top"><span class="mod-title">过去 7 天</span>' + helpBtn("week") + '</div>';
+  if (!dates.length) return h + '<div class="hint">记录攒起来后，这里按天显示摄入和体重，点一天能翻回去改。</div></div>';
+
+  var week = dates.slice(0, 7), had = week.filter(function (d) { return byDay[d]; }), target = BUILD.kcal_target;
+  if (had.length) {
+    var avgK = Math.round(had.reduce(function (a, d) { return a + byDay[d].kcal; }, 0) / had.length), diff = target != null ? avgK - target : 0;
+    h += '<div class="wk-sum"><span>日均 <b>' + avgK + '</b> kcal</span>' + (target == null ? "" :
+      '<span class="' + (diff > 0 ? "warn" : "dim") + '">' + (diff > 0 ? "超目标 " + diff : "低于目标 " + (-diff)) + '</span>') + '</div>';
   }
+  /* 柱子：左边旧、右边新；高度按 目标的 1.25 倍 或 最高那天 */
+  var top = week.reduce(function (m, d) { return Math.max(m, byDay[d] ? byDay[d].kcal : 0); }, (target || 2000) * 1.25);
+  h += '<div class="wk" style="--n:' + week.length + '">' + (target != null ? '<i class="wk-line" style="bottom:' + (target / top * 100).toFixed(1) + '%"></i>' : '') +
+    week.slice().reverse().map(function (d) {
+      var r = byDay[d], k = r ? Math.round(r.kcal) : 0, over = target != null && k > target;
+      return '<button class="wk-d' + (d === viewDate ? " sel" : "") + '" data-act="view-day" data-date="' + d + '" aria-label="' + dayLabel(d) + "，" + (r ? k + " kcal" : "没有记录") + (dayComplete(d) ? "，记全了" : "") + '">' +
+        (r ? '<i class="wk-b' + (over ? " over" : "") + (k / top < 0.2 ? " low" : "") + '" style="height:' + (k / top * 100).toFixed(1) + '%"><span>' + k + '</span></i>' : '<i class="wk-b none"><span>没记</span></i>') + '</button>';
+    }).join("") + '</div>' +
+    '<div class="wk-x" style="--n:' + week.length + '">' + week.slice().reverse().map(function (d) {
+      return '<span class="' + (d === viewDate ? "sel" : "") + '">' + weekdayOf(d).slice(1) + (dayComplete(d) ? icon("check") : "") + '</span>';
+    }).join("") + '</div>';
+
   var mw = DB.weight.filter(function (w) { return w.context === "morning" && w.kg > 0; });
   var thisW = mw.filter(function (w) { return w.date > dateShift(today, -7) && w.date <= today; });
   var prevW = mw.filter(function (w) { return w.date > dateShift(today, -14) && w.date <= dateShift(today, -7); });
-  function avg(a, key) { return a.length ? a.reduce(function (s, x) { return s + (key ? x[key] : x); }, 0) / a.length : null; }
-  var aI = avg(days), aW = avg(thisW, "kg"), pW = avg(prevW, "kg");
-  if (aI == null && aW == null) return "";
-  var h = '<div class="mod"><div class="mod-title">近 7 天</div>';
-  if (aI != null) {
-    var ai = Math.round(aI);
-    var diff = BUILD.kcal_target != null ? ai - BUILD.kcal_target : null;
-    h += '<div class="rowline"><span class="k">日均摄入</span><span class="v' + (diff > 0 ? " warn" : "") + '">' + ai + ' kcal' +
-      (diff == null ? "" : (diff > 0 ? "（超目标 " + diff + "）" : "（低于目标 " + (-diff) + "）")) + '</span></div>' +
-      '<div class="hint">' + days.length + ' 天有记录' + (compl ? '，' + compl + ' 天记全' : '') +
-      (days.length < 4 ? '——不足 4 天，均值只能参考' : '') + '</div>';
-  }
+  function avg(a) { return a.length ? a.reduce(function (s, x) { return s + x.kg; }, 0) / a.length : null; }
+  var aW = avg(thisW), pW = avg(prevW), notes = [];
   if (aW != null) {
     var dw = pW != null ? Math.round((aW - pW) * 10) / 10 : null;
-    h += '<div class="rowline" style="margin-top:6px"><span class="k">晨重均值</span><span class="v">' + aW.toFixed(1) + ' kg' +
-      (dw == null ? "" : '（比上周 ' + (dw > 0 ? '+' : '') + dw.toFixed(1) + '）') + '</span></div>' +
-      '<div class="hint">' + thisW.length + ' 次晨称' + (thisW.length < 3 ? '——少于 3 次，趋势不可靠' : '') + '</div>';
+    h += '<div class="rowline"><span class="k">晨重均值</span><span class="v">' + aW.toFixed(1) + ' kg' +
+      (dw == null ? "" : '（比上周 ' + (dw > 0 ? '+' : '') + dw.toFixed(1) + '）') + '</span></div>';
+    if (thisW.length < 3) notes.push("这周只有 " + thisW.length + " 次晨称，体重趋势不可靠");
   }
-  return h + '</div>';
+  if (had.length && had.length < 4) notes.push("只有 " + had.length + " 天有记录，日均只能参考");
+  if (notes.length) h += '<div class="hint">' + notes.join("；") + '。</div>';
+
+  if (histExpanded) {
+    var mwByDate = {};
+    mw.forEach(function (w) { mwByDate[w.date] = w.kg; });
+    h += '<div class="hlist">' + dates.map(function (d) {
+      var r = byDay[d], tr = trainingOn(d), over = r && target != null && r.kcal > target;
+      var ic = tr && tr.types ? tr.types.map(function (x) { return TRAIN_CN[x] || ""; }).join("") : "";
+      return '<button class="hrow' + (d === viewDate ? " sel" : "") + '" data-act="view-day" data-date="' + d + '">' +
+        '<div class="hl"><span class="hd">' + d.slice(5).replace("-", "/") + ' ' + weekdayOf(d).slice(1) + '</span>' +
+          '<span class="hk' + (over ? " over" : "") + '">' + (r ? Math.round(r.kcal) : "—") + '</span>' +
+          '<span class="hw">' + (mwByDate[d] != null ? mwByDate[d].toFixed(1) + ' kg' : '') + '</span>' +
+          '<span class="hi">' + (ic ? "练:" + ic : "") + (dayComplete(d) ? icon("check") : "") + '</span></div>' +
+        '<div class="hm">' + (r ? '蛋白 ' + Math.round(r.prot) + ' · 碳水 ' + Math.round(r.carb) + ' · 脂肪 ' + Math.round(r.fat) : '这天没有记录') + '</div></button>';
+    }).join("") + '</div>';
+  }
+  return h + '<button class="more-btn" data-act="hist-toggle">' + (histExpanded ? "收起逐日明细" : "看最近 " + dates.length + " 天逐日明细") + '</button></div>';
 }
+/* 剩余 + 三大营养素（v2.8 合成一张卡，打开就能看到还能吃什么） */
 export function renderTodayTop() {
   var el = document.getElementById("today-top");
-  var intake = dayTotals(entriesOfView()).intake;
+  var tot = dayTotals(entriesOfView()), intake = tot.intake;
   var flash = flashId ? " flash" : "";
   var dayW = viewingToday() ? "今日" : viewDate.slice(5).replace("-", "/") + " ";   /* 日期后面留个空格：「09/13 流水」 */
-
-  var h = "";
-  if (BUILD.kcal_target == null) {
-    h += '<div class="mod"><div class="mod-title">' + dayW + '已摄入</div>' +
-      '<div class="figure"><span class="n' + (intake === 0 ? " zero" : flash) + '">' + intake + '</span><span class="u">kcal</span></div>' +
-      '<div class="verdict">目标尚未设定：先如实记录、按平时吃法吃。攒满一周完整记录并导出后，周报会把每日目标定出来。</div></div>';
-  } else {
-    var remain = BUILD.kcal_target - intake;
-    var pct = Math.min(100, Math.round(intake / BUILD.kcal_target * 100));
-    var overCls = remain < 0 ? " over" : flash;
-    var fill = remain < 0 ? "fill-over" : "fill-brass";
-    h += '<div class="mod"><div class="mod-title">' + dayW + (remain < 0 ? "超出" : "剩余") + '</div>' +
-      '<div class="figure"><span class="n' + overCls + '">' + Math.abs(remain) + '</span><span class="u">kcal</span></div>' +
-      '<div class="bar"><i class="' + fill + '" style="width:' + pct + '%"></i></div>' +
-      '<div class="split3">' +
-        '<div><span class="k">摄入</span><span class="v">' + intake + '</span></div>' +
-        '<div><span class="k">目标</span><span class="v">' + BUILD.kcal_target + '</span></div>' +
-        '<div><span class="k">基准消耗*</span><span class="v">' + (BUILD.tdee == null ? "—" : BUILD.tdee) + '</span></div>' +
-      '</div>' +
-      '<div class="verdict">' + (BUILD.tdee == null ? "*基准消耗待校准。" :
-        "若每天都像" + (viewingToday() ? "今天" : "这天") + "，约 <b>" + (intake <= BUILD.tdee ? "−" : "+") +
-        (Math.round(Math.abs(BUILD.tdee - intake) * 7 / 7700 * 100) / 100) + " kg/周</b>。*基准消耗是校准出的常数，不是当日实测。") +
-      '</div></div>';
+  var remain = BUILD.kcal_target - intake, pct = Math.min(100, Math.round(intake / BUILD.kcal_target * 100));
+  function macro(label, val, target, good) {
+    var left = Math.round(target - val), over = left < 0;
+    return '<div class="mac"><div class="mac-h"><span class="k">' + label + '</span><span class="v' + (over && !good ? " warn" : "") + '">' +
+      (good ? (left > 0 ? "还差 " + left : "够了") : (over ? "超 " + (-left) : "剩 " + left)) + '</span></div>' +
+      '<div class="bar thin"><i class="' + (good ? "fill-good" : over ? "fill-over" : "fill-brass") + '" style="width:' + Math.min(100, Math.round(val / target * 100)) + '%"></i></div>' +
+      '<div class="mac-n">' + val + ' / ' + target + ' g</div></div>';
   }
-  h += renderWeekMod(todayStr());
-  el.innerHTML = h;
+  var h = '<div class="mod"><div class="mod-top"><span class="mod-title">' + dayW + (remain < 0 ? "超出" : "还能吃") + '</span>' + helpBtn("today") + '</div>' +
+    '<div class="figure"><span class="n' + (remain < 0 ? " over" : flash) + '">' + Math.abs(remain) + '</span><span class="u">kcal</span>' +
+      '<span class="eaten">已吃 <b>' + intake + '</b> / ' + BUILD.kcal_target + '</span></div>' +
+    '<div class="bar"><i class="' + (remain < 0 ? "fill-over" : "fill-brass") + '" style="width:' + pct + '%"></i></div>' +
+    '<div class="macs">' + macro("蛋白", tot.prot, BUILD.protein_target, true) + macro("碳水", tot.carb, BUILD.carb_target) + macro("脂肪", tot.fat, BUILD.fat_target) + '</div>';
+  /* 没记完时按已吃的算会说「一周瘦 1.8 公斤」，误导人：记全了才显示 */
+  if (BUILD.tdee != null && intake > 0 && dayComplete(viewDate)) {
+    h += '<div class="verdict">每天都这样吃，每周约 <b>' + (intake <= BUILD.tdee ? "−" : "+") + (Math.round(Math.abs(BUILD.tdee - intake) * 7 / 7700 * 100) / 100) + ' kg</b></div>';
+  }
+  el.innerHTML = h + '</div>';
 }
 /* AI 记录 / 扫条形码两个键；说话、识别中、没存完的结果也显示在这里（v2.6 起和搜索框、快速记录在同一张卡里） */
 export function renderAiMod() {
@@ -246,7 +273,7 @@ function quickChipsHtml() {
   function chip(f, auto) {
     var dp = f.portions.find(function (p) { return p.label === f.default_portion; }) || f.portions[0];
     var cls = "chip" + (auto && faint ? " auto" : "");
-    var inner = '<span class="t">' + esc(f.name) + '</span><span class="kc">' + kcalOf(f, dp.grams) + '</span>';
+    var inner = '<span class="t">' + esc(f.name) + '</span><span class="kc">' + esc(dp.label) + ' · ' + kcalOf(f, dp.grams) + '</span>';
     if (quickEdit) {
       return '<span class="qe"><span class="' + cls + '">' + inner + '</span><span class="qe-acts">' +
         (auto ? '<button data-act="quick-pin" data-food="' + f.id + '">加入</button><button data-act="quick-drop" data-food="' + f.id + '">不要</button>'
@@ -258,24 +285,26 @@ function quickChipsHtml() {
     var lg = lastGramsOf(f.id);
     if (lg == null || lg === dp.grams) return main;
     if (Math.abs(kcalOf(f, lg) - kcalOf(f, dp.grams)) < CHIP_LAST_MIN_KCAL) return main;
-    return '<span class="chipwrap">' + main +
+    return '<span class="chipwrap' + (auto && faint ? " auto" : "") + '">' + main +
       '<button class="chip lastg' + (auto && faint ? " auto" : "") + '" data-act="quick-log-last" data-food="' + f.id + '" data-g="' + lg + '">' +
-      '上次 ' + lg + ' g <span class="kc">' + kcalOf(f, lg) + '</span></button></span>';
+      '上次 ' + lg + ' g · ' + kcalOf(f, lg) + '</button></span>';
   }
   var chips = pins.map(function (f) { return chip(f, false); }).concat(autos.map(function (f) { return chip(f, true); }));
-  var h = chips.length ? '<div class="chips">' + chips.join("") + '</div>'
+  var h = '<div class="mod-top q-top"><span class="mod-title">快速记录</span>' + helpBtn("quick") +
+    (quickEdit ? "" : '<button class="q-edit" data-act="quick-edit">' + icon("edit") + ' 编辑</button>') + '</div>';
+  h += chips.length ? '<div class="chips">' + chips.join("") + '</div>'
     : '<div class="hint">快速记录是空的。点「编辑」→「＋ 添加」，搜到冰箱里有的东西，点右边的「＋ 快速记录」。</div>';
   if (quickEdit) {
-    h += '<div class="note">编辑快速记录：「移除」＝冰箱里没有了，自动补位也不会再把它排回来；淡色的是自动补的，「加入」把它固定到前面，「不要」就不再出现。' +
-      '要加别的食物：点「＋ 添加」在上面搜索，点结果右边的「＋ 快速记录」。份量面板里也能加入或移出。</div>' +
+    h += '<div class="note">「移除」＝冰箱里没有了，自动补位也不会再把它排回来；淡色的是自动补的，「加入」固定到前面，「不要」就不再出现。' +
+      '要加别的：点「添加」搜索，点结果右边的「快速记录」。</div>' +
       '<div class="q-bar"><button class="btn plain" data-act="quick-add">＋ 添加</button><button class="btn solid" data-act="quick-edit">完成</button></div>';
-  } else {
-    h += '<div class="q-bar"><div class="hint">' + (faint ? "前面是你加的（新加的在前），淡色的是按最近常吃自动补的，你加的不满 " + QUICK_N + " 个才补。" : "按最近吃得多的排。") +
-      '点名字＝按常用份量（一勺／一个／一包）记一条；旁边出现「上次 N g」时点它＝按你上次称的克数记（只在两者差 25 kcal 以上时出现）。都能撤销、能改份量。搜索可挑份量或输克数。</div>' +
-      '<button class="btn plain q-edit" data-act="quick-edit">编辑</button></div>';
   }
   return h;
 }
+/* 搜「tesco」能出一百多条：先列最近吃过的十来样，要看全再点 */
+export var HITS_FIRST = 12;
+var hitLimit = HITS_FIRST;
+export function showAllHits() { hitLimit = Infinity; renderQuickBody(); }
 export function renderQuickBody() {
   var el = document.getElementById("quick-body");
   var h = "";
@@ -292,7 +321,8 @@ export function renderQuickBody() {
     var isCode = /^\d{8,14}$/.test(qDigits), none = !hits.length && !gen.length;
     var aiRow = isCode ? "" : '<button class="' + (none ? "btn solid" : "r-guess") + '" data-act="ai-text">' + icon("spark") + ' 让 AI 估算「' + esc(searchQuery.trim()) + '」</button>';
     if (none) h += aiRow;
-    hits.forEach(function (f) { h += foodRow(f); });
+    hits.slice(0, hitLimit).forEach(function (f) { h += foodRow(f); });
+    if (hits.length > hitLimit) h += '<button class="more-btn" data-act="more-hits">还有 ' + (hits.length - hitLimit) + ' 样，全部显示</button>';
     if (gen.length) h += '<div class="mod-title r-sec">通用食物库 · USDA 平均值</div>' + gen.map(foodRow).join("");
     if (!hits.length && !gen.length) h += '<div class="r-none">食物库里没有「' + esc(searchQuery) + '」。</div>';
     h += (none ? "" : aiRow) + '<button class="r-guess" data-act="open-guess">＋ 先记一条估计（' + esc(searchQuery) + '）</button></div>';
@@ -304,51 +334,12 @@ export function renderQuickBody() {
 export function renderTodayBottom() {
   var el = document.getElementById("today-bottom");
   var t = viewDate;
-  var dayW = viewingToday() ? "今日" : viewDate.slice(5).replace("-", "/") + " ";   /* 日期后面留个空格：「09/13 流水」 */
+  var dayW = viewingToday() ? "今日" : viewDate.slice(5).replace("-", "/") + " ";
   var entries = entriesOfView();
-  var tot = dayTotals(entries);
   var h = "";
-  function macroRow(label, val, target, goodFill) {
-    var over = val > target;
-    var pct = Math.min(100, Math.round(val / target * 100));
-    var left = Math.round((target - val) * 10) / 10;
-    return '<div class="rowline" style="margin-top:7px"><span class="k">' + label + '</span>' +
-      '<span class="v' + (over ? ' warn' : '') + '">' + val + ' / ' + target + ' g' +
-      (over ? '（超 ' + Math.abs(left) + '）' : '（还可 ' + left + '）') + '</span></div>' +
-      '<div class="bar"><i class="' + (over ? 'fill-over' : goodFill) + '" style="width:' + pct + '%"></i></div>';
-  }
-  h += '<div class="mod"><div class="mod-title">营养素</div>' +
-    macroRow('蛋白质', tot.prot, BUILD.protein_target, 'fill-good') +
-    macroRow('碳水', tot.carb, BUILD.carb_target, 'fill-brass') +
-    macroRow('脂肪', tot.fat, BUILD.fat_target, 'fill-brass') +
-    '<div class="hint" style="margin-top:6px">上限由每日 ' + BUILD.kcal_target + ' kcal 拆分：蛋白优先、脂肪约三成、其余碳水。' +
-    (tot.hasGuess ? '「估」条目只计热量。' : '') + '</div></div>';
-
-  var tr = trainingOfView();
-  var sel = tr ? tr.types : [];
-  var estK = 0, estM = 0;
-  h += '<div class="mod"><div class="mod-title">' + dayW + '训练</div><div class="tchips">';
-  TRAINING_PRESETS.forEach(function (p) {
-    var on = sel.indexOf(p.type) >= 0;
-    if (on) { estK += trainingKcal(tr, p.type); estM += trainingMin(tr, p.type); }
-    h += '<button class="tchip" data-act="toggle-training" data-type="' + p.type + '" aria-pressed="' + on + '">' + p.label + '</button>';
-  });
-  h += '</div>';
-  TRAINING_PRESETS.forEach(function (p) {
-    if (sel.indexOf(p.type) < 0) return;
-    var m = trainingMin(tr, p.type);
-    h += '<div class="trow"><span class="tl">' + p.label + '</span>' +
-      '<input type="range" min="10" max="180" step="5" value="' + m + '" data-tmin="' + p.type + '" aria-label="' + p.label + '时长">' +
-      '<span class="tv" id="tv-' + p.type + '">' + m + '分·' + trainingKcal(tr, p.type) + '</span></div>';
-  });
-  if (estM > 0) {
-    h += '<div class="rowline" style="margin-top:9px"><span class="k">估算消耗</span><span class="v" id="t-est">约 ' + estK + ' kcal · ' + estM + ' 分钟</span></div>';
-  }
-  h += '<div class="hint" style="margin-top:6px">拖动改时长；消耗按你手表实测均值折算，只作记录、不计入额度。</div></div>';
-
   h += '<div class="mod"><div class="mod-title">' + dayW + '流水</div>';
   if (!entries.length) {
-    h += '<div class="empty">' + (viewingToday() ? "还没有记录。点上面的食物，一下就记完一条。" :
+    h += '<div class="empty">' + (viewingToday() ? "还没有记录。点上面的「AI 记录」拍一张，或点快速记录里的食物。" :
       "这天没有记录。照样可以点上面的食物补记，时间按现在的钟点算在这一天。") + '</div>';
   } else {
     h += '<div class="ledger">';
@@ -364,74 +355,37 @@ export function renderTodayBottom() {
           ? "待入库" + (e.amount_note && e.amount_note !== "全部" ? " · " + esc(e.amount_note) : "")
           : esc(e.portion || (e.grams + " g"));
         h += '<button class="item' + (e.id === flashId ? " flash" : "") + '" data-act="edit-entry" data-id="' + e.id + '">' +
-          '<span class="nm"><i class="dot ' + dotCls + '"></i><span class="t">' + esc(nm) + '</span>' +
+          '<i class="dot ' + dotCls + '"></i><span class="nm"><span class="t">' + esc(nm) + '</span>' +
           '<span class="q">' + q + '</span></span><span class="kc">' + (e.kcal || 0) + '</span></button>';
       });
     });
     h += '</div>';
   }
-  h += '</div>';
+  /* 「记全了」放在流水下面：核对完当天的记录，顺手就打开（v2.8 从单独一张卡挪过来） */
   var comp = dayComplete(t);
   var compLabel = (viewingToday() ? "今天" : dayLabel(t)) + "记全了";
-  h += '<div class="mod" id="complete-mod"><div class="switchrow"><div><div class="k">' + compLabel + '</div>' +
-    '<div class="hint">只有打开此开关的天才进入消耗量的计算</div></div>' +
-    '<button class="sw" role="switch" aria-checked="' + comp + '" data-act="toggle-complete" aria-label="' + compLabel + '"></button>' +
-    '</div></div>';
-  h += renderHistoryMod(todayStr());
-  el.innerHTML = h;
-}
-/* 过去 7/14 天概览：摄入 vs 目标（细条）、晨重、碳蛋脂、训练、是否记全 */
-export var histExpanded = false;
-export function setHistExpanded(v) { histExpanded = v; }
-export function renderHistoryMod(today) {
-  var byDay = {};
-  DB.log.forEach(function (e) {
-    var d = (e.ts || "").slice(0, 10);
-    if (!d || d === today) return;
-    var r = byDay[d] || (byDay[d] = { kcal: 0, prot: 0, carb: 0, fat: 0 });
-    r.kcal += e.kcal || 0; r.prot += e.protein || 0;
-    r.carb += e.carb || 0; r.fat += e.fat || 0;
+  h += '<div class="switchrow" id="complete-mod"><div><div class="k">' + compLabel + '</div>' +
+    '<div class="hint">打开的日子才拿来算消耗量</div></div>' +
+    '<button class="sw" role="switch" aria-checked="' + comp + '" data-act="toggle-complete" aria-label="' + compLabel + '"></button></div></div>';
+  h += renderWeekMod(todayStr());
+
+  var tr = trainingOfView(), sel = tr ? tr.types : [], estK = 0, estM = 0;
+  h += '<div class="mod"><div class="mod-top"><span class="mod-title">' + dayW + '训练</span>' + helpBtn("training") + '</div><div class="tchips">';
+  TRAINING_PRESETS.forEach(function (p) {
+    var on = sel.indexOf(p.type) >= 0;
+    if (on) { estK += trainingKcal(tr, p.type); estM += trainingMin(tr, p.type); }
+    h += '<button class="tchip" data-act="toggle-training" data-type="' + p.type + '" aria-pressed="' + on + '">' + p.label + '</button>';
   });
-  /* 按日历天列，没记录的那天也列出来——漏记一整天才更需要点进去补 */
-  var first = null;
-  DB.log.forEach(function (e) { var d = (e.ts || "").slice(0, 10); if (d && (!first || d < first)) first = d; });
-  DB.training.forEach(function (r) { if (r.date && (!first || r.date < first)) first = r.date; });
-  var n = histExpanded ? 14 : 7;
-  var dates = [];
-  for (var i = 1; i <= n; i++) {
-    var d = dateShift(today, -i);
-    if (first && d < first) break;
-    dates.push(d);
-  }
-  var h = '<div class="mod"><div class="mod-title">过去 ' + n + ' 天</div>';
-  if (!dates.length) {
-    return h + '<div class="hint">记录攒起来后，这里按天显示摄入、体重和训练，点一行能翻回那天改。</div></div>';
-  }
-  var TN = { strength: "力", incline: "坡", stairs: "梯" };
-  var mwByDate = {};
-  DB.weight.forEach(function (w) { if (w.context === "morning") mwByDate[w.date] = w.kg; });
-  dates.forEach(function (d) {
-    var r = byDay[d] || { kcal: 0, prot: 0, carb: 0, fat: 0 };
-    var empty = !byDay[d];
-    var tr = trainingOn(d);
-    var icons = (tr && tr.types ? tr.types.map(function (x) { return TN[x] || ""; }).join("") : "");
-    var over = BUILD.kcal_target != null && r.kcal > BUILD.kcal_target;
-    var pct = BUILD.kcal_target ? Math.min(100, Math.round(r.kcal / BUILD.kcal_target * 100)) : 0;
-    h += '<button class="hrow' + (d === viewDate ? " sel" : "") + '" data-act="view-day" data-date="' + d + '">' +
-      '<div class="hl"><span class="hd">' + d.slice(5) + ' ' + weekdayOf(d).slice(1) + '</span>' +
-        '<span class="hk' + (over ? " over" : "") + '">' + Math.round(r.kcal) + '</span>' +
-        '<span class="hw">' + (mwByDate[d] != null ? mwByDate[d].toFixed(1) + ' kg' : '') + '</span>' +
-        '<span class="hi">' + (icons ? "练:" + icons : "") + (dayComplete(d) ? " ✓" : "") + '</span>' +
-        '<span class="hgo">›</span></div>' +
-      '<div class="bar thin"><i class="' + (over ? "fill-over" : "fill-brass") + '" style="width:' + pct + '%"></i></div>' +
-      '<div class="hm">' + (empty ? '这天没有记录' :
-        '蛋 ' + Math.round(r.prot) + ' · 碳 ' + Math.round(r.carb) + ' · 脂 ' + Math.round(r.fat)) + '</div></button>';
+  h += '</div>';
+  TRAINING_PRESETS.forEach(function (p) {
+    if (sel.indexOf(p.type) < 0) return;
+    var m = trainingMin(tr, p.type);
+    h += '<div class="trow"><span class="tl">' + p.label + '</span>' +
+      '<input type="range" min="10" max="180" step="5" value="' + m + '" data-tmin="' + p.type + '" aria-label="' + p.label + '时长">' +
+      '<span class="tv" id="tv-' + p.type + '">' + m + '分·' + trainingKcal(tr, p.type) + '</span></div>';
   });
-  h += '<div class="hint" style="padding-top:8px">点一行翻回那天：可以补记、改记录、补打「记全了」。</div>';
-  if (!first || dateShift(today, -8) >= first) {
-    h += '<button class="r-guess" data-act="hist-toggle">' + (histExpanded ? "只看 7 天" : "显示 14 天") + '</button>';
-  }
-  return h + '</div>';
+  if (estM > 0) h += '<div class="rowline" style="margin-top:9px"><span class="k">估算消耗</span><span class="v" id="t-est">约 ' + estK + ' kcal · ' + estM + ' 分钟</span></div>';
+  el.innerHTML = h + '</div>';
 }
 export function renderToday() {
   renderBanner();
@@ -448,16 +402,22 @@ elSearch.addEventListener("compositionstart", function () { composing = true; })
 elSearch.addEventListener("compositionend", function () {
   composing = false;
   searchQuery = elSearch.value;
+  hitLimit = HITS_FIRST;
   elClear.style.display = searchQuery ? "" : "none";
   renderQuickBody();
 });
 elSearch.addEventListener("input", function () {
   if (composing) return;
   searchQuery = elSearch.value;
+  hitLimit = HITS_FIRST;
   elClear.style.display = searchQuery ? "" : "none";
   renderQuickBody();
 });
 elClear.addEventListener("click", function () { clearSearch(); renderQuickBody(); });
 /* 键盘上的「搜索」键：收起键盘看结果（不直接调用 AI，要花钱的事由他自己点） */
 elSearch.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && !ev.isComposing) elSearch.blur(); });
+/* 点进搜索框：把它顶到屏幕上方，结果不被键盘挡住 */
+elSearch.addEventListener("focus", function () {
+  setTimeout(function () { if (document.activeElement === elSearch) document.getElementById("search-row").scrollIntoView({ block: "start", behavior: "smooth" }); }, 250);
+});
 document.getElementById("btn-mic").innerHTML = icon("mic");

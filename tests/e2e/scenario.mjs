@@ -63,10 +63,11 @@ export async function runScenario(browser, baseUrl) {
   await click('[data-act="quick-edit"]'); await snap("quick-edit");
   await click('[data-act="quick-drop"]'); await snap("quick-drop");
   await click('[data-act="quick-pin"]'); await snap("quick-pin");
-  await click('[data-act="quick-edit"]'); await snap("quick-done");
+  await typeIn("#in-search", "tesco"); await click('[data-act="quick-toggle"]'); await snap("search-quick-toggle");
+  await click("#btn-clear"); await click('[data-act="quick-edit"]'); await snap("quick-done");
+  await click('[data-act="help"][data-k="quick"]'); await snap("help"); await click('.sheet [data-act="close-sheet"]'); await page.waitForTimeout(350);
 
   await typeIn("#in-search", "tesco"); await snap("search");
-  await click('[data-act="quick-toggle"]'); await snap("search-quick-toggle");
   await click('.r-item[data-act="open-food"]'); await snap("portion-sheet");
   await typeIn("#in-grams", "123"); await snap("grams-preview");
   await click('[data-act="confirm-grams"]'); await snap("confirm-grams");
@@ -151,8 +152,9 @@ export async function runScenario(browser, baseUrl) {
   await click('.tabs [data-tab="library"]'); await snap("library");
   await typeIn("#in-lib", "tesco"); await snap("library-search");
   await typeIn("#in-lib", "豆腐"); await snap("library-search-generic");
-  await typeIn("#in-lib", ""); await click('[data-act="del-userfood"]'); await snap("library-del-armed");
-  await click('[data-act="del-userfood"][data-armed]'); await snap("library-deleted");
+  await typeIn("#in-lib", ""); await click('[data-act="lib-all"]'); await snap("library-all");
+  await click('.r-item[data-food^="uf-"]'); await click('.sheet [data-act="del-userfood"]'); await snap("library-del-armed");
+  await click('[data-act="del-userfood"][data-armed]'); await page.waitForTimeout(350); await snap("library-deleted");
   await click('.r-item[data-act="open-food"]'); await snap("library-open");
   await page.mouse.click(200, 20); await page.waitForTimeout(350);
 

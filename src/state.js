@@ -1,4 +1,4 @@
-import { dayLabel, nowTs, todayStr } from "./lib/util.js";
+import { dayLabel, longDate, nowTs, todayStr } from "./lib/util.js";
 import { TITLES, activeTab } from "./main.js";
 import { entriesOn } from "./store.js";
 import { renderToday } from "./views/today.js";
@@ -25,7 +25,7 @@ export function entryTs() { return viewingToday() ? nowTs() : viewDate + nowTs()
 export function syncTopbar() {
   var past = activeTab() === "today" && !viewingToday();
   document.getElementById("tb-title").textContent = past ? dayLabel(viewDate) : TITLES[activeTab()];
-  document.getElementById("tb-date").textContent = past ? "今天是 " + todayStr().slice(5) : todayStr();
+  document.getElementById("tb-date").textContent = past ? "今天是 " + longDate(todayStr()) : longDate(todayStr());
 }
 
 export var flashId = null;

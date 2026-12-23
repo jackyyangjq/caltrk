@@ -1,6 +1,6 @@
 // Quick record (v2.4): the user decides what is in it. Checks first-run seeding from the old auto list,
 // edit mode (remove / pin / hide, chips can't log while editing), auto-fill never bringing back removed foods,
-// the toggles in search results and the portion sheet, full names in the food library (no toggle there), generic foods, merged foods,
+// the toggles in search results (edit mode only) and the portion sheet, full names everywhere (no toggle in the library), generic foods, merged foods,
 // and that the choice survives a reload. Usage: node tests/e2e/quick.mjs <url>
 import fs from "node:fs";
 import os from "node:os";
@@ -72,12 +72,20 @@ await page.locator(`.chip[data-act="quick-log"][data-food="${a2[0]}"]`).click();
 if (await logCount(page) !== before + 1) fail("tap to log broken after editing");
 await page.locator('.toast [data-toast="undo"]').click();
 
-// 4. Search → "＋ 快速记录" on a generic food puts it first; the removed food can be added back the same way
+// 4. Edit mode → search → "＋ 快速记录"; outside edit mode search results carry no toggle and long result lists are cut to 12 on a generic food puts it first; the removed food can be added back the same way
+await page.locator("#in-search").fill("e");
+if (await page.locator('.r-row [data-act="quick-toggle"]').count()) fail("search results show a toggle outside edit mode");
+const firstHits = await page.locator("#quick-body .r-row").count();
+await page.locator('[data-act="more-hits"]').click();
+if (await page.locator("#quick-body .r-row").count() <= firstHits) fail("show-all did not extend the results");
+await page.locator("#btn-clear").click();
+await page.locator('[data-act="quick-edit"]').click();
 await page.locator("#in-search").fill("豆腐");
 const tofu = await page.locator('.r-sec ~ .r-row [data-act="quick-toggle"]').first().getAttribute("data-food");
 await page.locator(`[data-act="quick-toggle"][data-food="${tofu}"]`).first().click();
 if (!/✓/.test(await page.locator(`[data-act="quick-toggle"][data-food="${tofu}"]`).first().textContent())) fail("search toggle did not flip");
 await page.locator("#btn-clear").click();
+await page.locator('[data-act="quick-edit"]').click();
 s = await shown(page);
 if (s[0][0] !== tofu || s[0][1] !== "pin") fail("generic food not first: " + JSON.stringify(s));
 const goneName = await page.evaluate(id => {
@@ -94,9 +102,11 @@ if (clipped.length) fail("library names cut off: " + clipped.slice(0, 3).join(" 
 // Remove / re-add through search results instead: removing hides it from auto-fill, re-adding restores it
 await page.locator('.tabs [data-tab="today"]').click();
 async function searchToggle(id) {
+  await page.locator('[data-act="quick-edit"]').click();
   await page.locator("#in-search").fill(names[id]);
   await page.locator(`.r-row [data-act="quick-toggle"][data-food="${id}"]`).first().click();
   await page.locator("#btn-clear").click();
+  await page.locator('[data-act="quick-edit"]').click();
 }
 await searchToggle(a2[0]);
 q = await quick(page);
