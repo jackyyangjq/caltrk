@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiParseFood, aiParseMeal, gtinValid, normBarcode, offToSpec, webParse } from "../../src/lib/parse.js";
+import { aiParseFood, aiParseMeal, completePer, gtinValid, normBarcode, offToSpec, webParse } from "../../src/lib/parse.js";
 
 describe("aiParseFood", () => {
   const good = { name: "Tesco 希腊酸奶", per_100g: { kcal: 120.4, protein: 5.04, fat: 9.6, carb: 3.9 },
@@ -14,9 +14,20 @@ describe("aiParseFood", () => {
     expect(s.search).toBe("Tesco Greek Yogurt");
     expect(s.barcode).toBe("5057753936686");
   });
-  it("rejects out-of-range values", () => {
-    expect(aiParseFood(JSON.stringify({ ...good, per_100g: { ...good.per_100g, kcal: 1200 } }))).toBeNull();
+  it("estimates a missing or out-of-range number from the others and marks it unread", () => {
+    const s = aiParseFood(JSON.stringify({ ...good, per_100g: { ...good.per_100g, kcal: 1200 } }));   // kJ typed as kcal
+    expect(s.per_100g.kcal).toBe(122);
+    expect(s.unread).toEqual(["kcal", "fat"]);
+    const n = aiParseFood(JSON.stringify({ name: "Tesco Mystery Bar", per_100g: null }));
+    expect(n.per_100g.kcal).toBe(0);
+    expect(n.unread).toHaveLength(4);
     expect(aiParseFood("no json here")).toBeNull();
+    expect(aiParseFood('{"name":"","per_100g":null}')).toBeNull();
+  });
+  it("a zero that was not read counts as missing, a zero that was read stays", () => {
+    const f = (fat, read) => aiParseFood(JSON.stringify({ name: "X", per_100g: { kcal: 120, protein: 5, fat, carb: 9 }, read: { kcal: true, protein: true, fat: read, carb: true } })).per_100g.fat;
+    expect(f(0, false)).toBe(7.1);
+    expect(f(0, true)).toBe(0);
   });
   it("falls back to a 100 g portion and treats missing `read` as all unread", () => {
     const s = aiParseFood(JSON.stringify({ name: "x", per_100g: good.per_100g }));
@@ -26,15 +37,18 @@ describe("aiParseFood", () => {
 });
 
 describe("aiParseMeal", () => {
-  it("keeps valid items, drops broken ones, and notes Atwater failures", () => {
+  it("keeps every named item, filling in what is missing and saying so", () => {
     const m = aiParseMeal(JSON.stringify({ items: [
       { name: "米饭", grams: 180.4, per_100g: { kcal: 116, protein: 2.6, fat: 0.3, carb: 25.9 } },
       { name: "坏的", grams: 0, per_100g: { kcal: 100 } },
       { name: "可疑", grams: 100, per_100g: { kcal: 500, protein: 1, fat: 1, carb: 1 } },
+      { name: "没数", grams: 200, per_100g: null },
+      { name: "没克数", per_100g: { kcal: 100, protein: 5, fat: 4, carb: 11 }, portions: [{ label: "小", grams: 80 }, { label: "大", grams: 160 }] },
     ], note: "估" }));
-    expect(m.items.map(i => i.name)).toEqual(["米饭", "可疑"]);
-    expect(m.items[0].grams).toBe(180);
-    expect(m.note).toMatch(/^估；⚠ 可疑 热量和碳蛋脂对不上/);
+    expect(m.items.map(i => i.name)).toEqual(["米饭", "坏的", "可疑", "没数", "没克数"]);
+    expect(m.items.map(i => i.grams)).toEqual([180, 100, 100, 200, 160]);
+    expect(m.items[3].per_100g.kcal).toBe(150);
+    expect(m.note).toMatch(/^估；⚠ 坏的、没克数 的克数没认出来.*没数 没给出热量.*可疑 热量和碳蛋脂对不上/);
   });
   it("returns null when nothing usable comes back", () => {
     expect(aiParseMeal('{"items":[]}')).toBeNull();
@@ -42,13 +56,37 @@ describe("aiParseMeal", () => {
 });
 
 describe("webParse", () => {
-  it("only accepts found:true with all four numbers", () => {
-    expect(webParse('{"found":false}')).toBeNull();
-    expect(webParse('{"found":true,"per_100g":{"kcal":100,"protein":1,"fat":1}}')).toBeNull();
-    const w = webParse('{"found":true,"matched_name":"X","per_100g":{"kcal":99.6,"protein":1,"fat":1,"carb":20,"fiber":2},"source":"u"}');
-    expect(w.per_100g.kcal).toBe(100);
-    expect(w.fiber).toBe(2);
-    expect(w.src).toBe("X u");
+  const reply = o => JSON.stringify({ level: "official", matched_name: "Tesco Potato Slices", per_100g: { kcal: 215.2, protein: 3.4, fat: 11, carb: 24.2, fiber: 2.9 }, pack_grams: 350, portion_grams: 175, source: "https://www.tesco.com/shop/en-GB/products/277884433", ...o });
+  it("reads an official page", () => {
+    expect(webParse(reply({}))).toMatchObject({ level: "official", per_100g: { kcal: 215, protein: 3.4, fat: 11, carb: 24.2 }, miss: [], fiber: 2.9, host: "tesco.com", pack: 350, portion: 175 });
+  });
+  it("only calls it official when there is a page of the shop to point to", () => {
+    expect(webParse(reply({ source: "tesco" })).level).toBe("estimate");
+    expect(webParse(reply({ source: null })).level).toBe("estimate");
+    expect(webParse(reply({ source: "https://www.nutracheck.co.uk/food/1" })).level).toBe("database");
+    expect(webParse(reply({ level: "estimate" }))).toMatchObject({ level: "estimate", url: "", host: "" });
+  });
+  it("marks numbers the page does not give, and refuses an unknown product", () => {
+    expect(webParse(reply({ per_100g: { kcal: 215, protein: null, fat: 11, carb: 24.2 } })).miss).toEqual(["protein"]);
+    expect(webParse(reply({ level: "unknown", per_100g: null }))).toBeNull();
+    expect(webParse("nothing found")).toBeNull();
+  });
+});
+
+describe("completePer (one missing number no longer throws the whole result away)", () => {
+  it("fills kcal from the macros and a macro from the kcal", () => {
+    expect(completePer({ protein: 10, fat: 10, carb: 10 })).toEqual({ per: { kcal: 170, protein: 10, fat: 10, carb: 10 }, miss: ["kcal"] });
+    expect(completePer({ kcal: 170, protein: 10, fat: null, carb: 10 })).toEqual({ per: { kcal: 170, protein: 10, fat: 10, carb: 10 }, miss: ["fat"] });
+  });
+  it("splits the remaining energy when only kcal is known", () => {
+    const { per, miss } = completePer({ kcal: 200 });
+    expect(miss).toEqual(["protein", "fat", "carb"]);
+    expect(Math.abs(4 * per.protein + 9 * per.fat + 4 * per.carb - 200)).toBeLessThan(2);
+  });
+  it("gives null when there is nothing to work with", () => {
+    expect(completePer({})).toBeNull();
+    expect(completePer({ fat: 3 })).toBeNull();
+    expect(completePer(null)).toBeNull();
   });
 });
 

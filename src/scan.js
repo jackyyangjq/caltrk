@@ -1,11 +1,14 @@
 import { aiReady } from "./ai.js";
 import { FOOD_LIBRARY, UF_SAME_AS } from "./data/foods.js";
 import { icon } from "./icons.js";
-import { scanChecks } from "./lib/checks.js";
-import { OFF_FIELDS, gtinValid, normBarcode, offName, offToSpec } from "./lib/parse.js";
+import { estFor } from "./fallback.js";
+import { K4, scanChecks } from "./lib/checks.js";
+import { OFF_FIELDS, completePer, gtinValid, normBarcode, offName, offToSpec } from "./lib/parse.js";
 import { similarFoods } from "./lib/similar.js";
 import { MAX_NAME, esc, todayStr } from "./lib/util.js";
+import { keepWeb, webBox, webJudge, webLookup, webNote, webRefresh, webSwitch } from "./official.js";
 import { elSheet, openPortionSheet, openSheet, showPickerHelp } from "./sheets.js";
+import { entryTs } from "./state.js";
 import { DB, K, UF_KEY, USER_FOODS, allFoods, foodById, persist } from "./store.js";
 
 /* ── 条形码（v1.15.0）─────────────────────────────────────
@@ -248,13 +251,8 @@ export function lookupBarcode(code) {
     else openScanMissSheet(code, prod && (prod.product_name || prod.product_name_en || prod.generic_name) ? offName(prod, code) : null);
   }).catch(function (e) {
     if (!stillWaiting()) return;
-    var msg = e && e.name === "AbortError" ? "查询超时（15 秒）" : (e && e.message ? e.message : "查询失败");
-    openSheet('<div class="sheet-h"><div class="nm">没查成</div><div class="meta">条形码 ' + esc(code) + '</div></div>' +
-      '<div class="sheet-b" data-bc="' + esc(code) + '"><div class="note">' + esc(msg) + '。要联网才能查新商品；扫过的商品以后不联网也能出。' +
-      '这个数据库偶尔会慢几分钟（2026-09-28 实测过一次），过一会儿再查通常就好。</div>' +
-      '<button class="btn solid" data-act="scan-retry">再查一次</button>' +
-      (aiReady() ? '<button class="btn" data-act="scan-ai-label">' + icon("camera") + ' 拍包装或成分表，让 AI 认</button>' : '') +
-      '<button class="btn plain" data-act="scan-guess">先记一条估计</button></div>');
+    var msg = e && e.name === "AbortError" ? "查询超时（15 秒）" : (e instanceof TypeError ? "网络没连上" : e && e.message ? e.message : "查询失败");
+    openScanMissSheet(code, null, msg);
   }).finally(function () { if (timer) clearTimeout(timer); });
 }
 
@@ -267,29 +265,77 @@ export function suggestHtml(name, per, act) {
 }
 export var SCAN_DRAFT = null;
 export function setScanDraft(v) { SCAN_DRAFT = v; }
+/* spec.w：没进 Open Food Facts、AI 在网上查到的（openScanMissSheet）。Open Food Facts 是网友录的，常有错：
+   有密钥就自动去超市官网核对一遍（v2.9），官网不一样就用官网的 */
 export function openScanResultSheet(spec) {
+  var c = completePer(spec.per_100g), u = spec.ml ? "ml" : "g", ex = spec.extra;
+  if (c) { spec.per_100g = Object.assign({}, spec.per_100g, c.per); spec.est = spec.est || c.miss; }   /* 缺的数按剩下的热量估，标「估」，不留空让他填 */
+  spec.base = Object.assign({}, spec.per_100g);
   SCAN_DRAFT = spec;
-  var per = spec.per_100g, ex = spec.extra, u = spec.ml ? "ml" : "g";
+  if (!spec.w && aiReady()) {
+    spec.web = { st: "busy" };
+    spec.p = scanLookup(spec);
+    spec.p.then(function (r) { scanWebDone(spec, r); });
+  }
+  var per = spec.per_100g;
   function inp(k, label) {
-    return '<label>' + label + '<input data-sper="' + k + '" type="number" inputmode="decimal" min="0" step="0.1" value="' +
-      (per[k] == null ? "" : per[k]) + '"' + (per[k] == null ? ' class="bad"' : '') + '></label>';
+    var est = spec.est.indexOf(k) >= 0;
+    return '<label>' + label + (est ? "（估）" : "") + '<input data-sper="' + k + '" type="number" inputmode="decimal" min="0" step="0.1" value="' +
+      per[k] + '"' + (est ? ' class="est"' : '') + '></label>';
   }
   var sug = suggestHtml(spec.name, per, "scan-use-food");
   var exTxt = [ex.fiber != null ? "纤维 " + ex.fiber + " g" : "纤维 无数据"].concat(
     ex.polyols ? ["糖醇 " + ex.polyols + " g"] : [], ex.alcohol ? ["酒精 " + ex.alcohol + " g"] : []).join(" · ");
   openSheet(
     '<div class="sheet-h"><div class="nm">扫码结果 · 核对后再存</div>' +
-    '<div class="meta">条形码 ' + esc(spec.code) + ' · Open Food Facts（网友录入）</div></div>' +
+    '<div class="meta">条形码 ' + esc(spec.code) + (spec.w ? ' · AI 在网上查到的' : ' · Open Food Facts（网友录入）') + '</div></div>' +
     '<div class="sheet-b" data-bc="' + esc(spec.code) + '" style="max-height:78vh;overflow-y:auto">' +
       '<input class="s-name" id="in-sname" value="' + esc(spec.name) + '" aria-label="名称" maxlength="' + MAX_NAME + '">' +
       '<div class="hint">每 100 ' + u + ' 的数值，可以改：</div>' +
       '<div class="sgrid">' + inp("kcal", "热量 kcal") + inp("protein", "蛋白 g") + inp("fat", "脂肪 g") + inp("carb", "碳水 g") + '</div>' +
       '<div class="hint">' + exTxt + (spec.ml ? ' · 饮料按 1 ml ≈ 1 g 记' : '') + '</div>' +
-      '<div id="scan-warn"></div>' +
+      webBox(spec.web, "scan") + '<div id="scan-warn"></div>' +
       (sug ? '<div class="mod-title" style="margin:4px 0 0">你可能已经存过它</div>' + sug : '') +
       '<button class="btn solid" data-act="scan-save">存进我的食物 → 选份量</button>' +
       (aiReady() ? '<button class="btn" data-act="scan-ai-label" data-rejected="1">' + icon("camera") + ' 数据不对：拍成分表，让 AI 认</button>' : '') +
     '</div>');
+  scanWarnRefresh();
+}
+function scanLookup(spec) {
+  var pack = spec.portions.filter(function (p) { return /整包/.test(p.label); })[0];
+  return webLookup({ name: spec.name, barcode: spec.code, pack_grams: pack && !spec.ml ? pack.grams : null, skipOff: true });
+}
+function scanOpts(spec) { return { unread: spec.est.slice(), crowd: true, from: "网友录的数" }; }
+function scanWebDone(spec, r) {
+  if (spec.saved) return;
+  if (SCAN_DRAFT !== spec) return;
+  var now = scanReadPer().per, touched = K4.some(function (k) { return now[k] !== spec.per_100g[k]; });
+  var w = webJudge(touched ? Object.assign({}, spec.per_100g, completePer(now) ? completePer(now).per : {}) : spec.per_100g, r, touched ? { unread: [], from: "你填的数" } : scanOpts(spec));
+  if (touched && w.on) { w.on = false; w.now = w.base; w.fields = []; w.st = w.lv === "estimate" ? "unverified" : "diff"; }
+  spec.web = w;
+  if (w.on) setScanPer(spec, w.now, spec.est.filter(function (k) { return w.st === "est" || w.fields.indexOf(k) < 0; }));
+  webRefresh(w, "scan");
+  scanWarnRefresh();
+}
+function setScanPer(spec, per, est) {
+  spec.per_100g = Object.assign({}, spec.per_100g, per); spec.est = est;
+  K4.forEach(function (k) {
+    var el = elSheet.querySelector('[data-sper="' + k + '"]');
+    if (el) { el.value = per[k]; el.classList.toggle("est", est.indexOf(k) >= 0); if (est.indexOf(k) < 0) el.parentNode.firstChild.textContent = el.parentNode.firstChild.textContent.replace("（估）", ""); }
+  });
+}
+export function scanWebAct(act) {
+  var spec = SCAN_DRAFT;
+  if (!spec || !spec.web) return;
+  if (act === "web-again") {
+    spec.web = { st: "busy" };
+    webRefresh(spec.web, "scan");
+    spec.p = scanLookup(spec);
+    spec.p.then(function (r) { scanWebDone(spec, r); });
+    return;
+  }
+  setScanPer(spec, webSwitch(spec.web, act === "web-use"), []);
+  webRefresh(spec.web, "scan");
   scanWarnRefresh();
 }
 /* 读面板里四个数；有空的返回 null 值（由核对提示），超范围的标红 */
@@ -309,29 +355,33 @@ export function scanWarnRefresh() {
   var box = document.getElementById("scan-warn");
   if (!box || !SCAN_DRAFT) return;
   var r = scanReadPer();
-  var w = r.per.kcal == null ? ["热量要填"] : scanChecks(r.per, SCAN_DRAFT.extra);
+  var w = r.bad ? ["有数字超出范围"] : !completePer(r.per) ? ["至少填热量"] : r.per.kcal == null ? ["热量没填，存的时候按碳蛋脂算"] : scanChecks(r.per, SCAN_DRAFT.extra);
   box.innerHTML = w.length ? '<div class="warnbox">⚠ ' + w.map(esc).join("<br>⚠ ") + '</div>'
                            : '<div class="warnbox ok">✓ 热量和碳蛋脂纤维对得上</div>';
 }
 export function scanSave() {
   if (!SCAN_DRAFT) return;
   var r = scanReadPer();
-  if (r.bad || r.per.kcal == null) { scanWarnRefresh(); return; }
+  var full = r.bad ? null : completePer(r.per);
+  if (!full) { scanWarnRefresh(); return; }
+  r.per = full.per;
   var warns = scanChecks(r.per, SCAN_DRAFT.extra);
-  var o = SCAN_DRAFT.per_100g, edited = ["kcal", "protein", "fat", "carb"].some(function (k) { return o[k] !== r.per[k]; });
-  var per = { kcal: r.per.kcal, protein: r.per.protein || 0, fat: r.per.fat || 0, carb: r.per.carb || 0 };
+  var spec = SCAN_DRAFT, o = spec.per_100g, edited = K4.some(function (k) { return o[k] !== r.per[k]; }), per = r.per;
+  var est = spec.est.filter(function (k) { return o[k] === r.per[k]; });
   if (SCAN_DRAFT.extra.fiber != null) per.fiber = SCAN_DRAFT.extra.fiber;
   var nmEl = document.getElementById("in-sname");
   var name = (nmEl && nmEl.value.trim()) || SCAN_DRAFT.name;
-  var note = "条形码 " + SCAN_DRAFT.code + " · Open Food Facts" + (edited ? "（数值手动改过）" : "") +
+  var note = "条形码 " + spec.code + (spec.w ? " · AI 上网查的" : " · Open Food Facts") + (edited ? "（数值手动改过）" : "") + (webNote(spec.web) ? "；" + webNote(spec.web) : "") + (est.length ? "；有估的数" : "") +
     (warns.length ? "；⚠ " + warns.join("；") : "；算术核对通过");
   var f = { id: "uf-" + Date.now().toString(36), name: name.slice(0, MAX_NAME), per_100g: per,
             portions: SCAN_DRAFT.portions, default_portion: SCAN_DRAFT.default_portion,
-            confidence: warns.length ? "low" : "high", note: note.slice(0, 300), added: todayStr(),
+            confidence: warns.length || est.length || spec.web && spec.web.lv === "estimate" ? "low" : "high", note: note.slice(0, 300), added: todayStr(),
             src: "barcode", barcode: SCAN_DRAFT.code };
   USER_FOODS.push(f);
   persist(UF_KEY, USER_FOODS);
+  spec.saved = true;
   SCAN_DRAFT = null;
+  keepWeb(f.id, spec.web, per, { p: spec.p, o: scanOpts(spec) });
   openPortionSheet(f.id, null);
 }
 export function scanUseFood(code, foodId) {
@@ -342,16 +392,36 @@ export function scanUseFood(code, foodId) {
   SCAN_DRAFT = null;
   openPortionSheet(foodId, null);
 }
-export function openScanMissSheet(code, name) {
-  openSheet('<div class="sheet-h"><div class="nm">' + (name ? esc(name) : "数据库里没有这个商品") + '</div>' +
-    '<div class="meta">条形码 ' + esc(code) + (name ? ' · 有这个商品，但没有营养数据' : ' · Open Food Facts 查不到') + '</div></div>' +
-    '<div class="sheet-b" data-bc="' + esc(code) + '">' +
-      (aiReady()
-        ? '<button class="btn solid" data-act="scan-ai-label">' + icon("camera") + ' 拍包装或成分表，让 AI 认</button>' +
-          '<div class="hint">存的时候会记下这个条形码，下次扫直接出结果。</div>'
-        : '<div class="note">到「导出」页保存 AI 密钥后，这里可以直接拍成分表让 AI 认。</div>') +
-      '<button class="btn" data-act="scan-guess">先记一条估计</button>' +
+/* 数据库里没有、或者没连上：有密钥就让 AI 按条形码去超市官网查，查到了换成结果面板；
+   等的时候和查不到的时候，都先给一个能记的估算（v2.9）。why：Open Food Facts 没查成的原因 */
+export function openScanMissSheet(code, name, why) {
+  var seq = ++bcSeq, est = estFor("item", entryTs()), on = aiReady();
+  openSheet('<div class="sheet-h"><div class="nm">' + (name ? esc(name) : why ? "数据库没连上" : "数据库里没有这个商品") + '</div>' +
+    '<div class="meta">条形码 ' + esc(code) + (why ? ' · ' + esc(why) : name ? ' · 有这个商品，但没有营养数据' : ' · Open Food Facts 查不到') + '</div></div>' +
+    '<div class="sheet-b" data-bc="' + esc(code) + '" data-bcwait="' + seq + '">' +
+      (on ? '<div id="web-box"><div class="webrow" data-st="busy"><i class="spin"></i>AI 正在按条形码去超市官网查，一般一分钟内…</div></div>' +
+        '<button class="btn solid" data-act="scan-ai-label">' + icon("camera") + ' 拍包装或成分表，让 AI 认</button>' +
+        '<div class="hint">存的时候会记下这个条形码，下次扫直接出结果。</div>'
+        : '<div class="note">到「导出」页保存 AI 密钥后，这里会自动去超市官网查，也可以直接拍成分表让 AI 认。</div>') +
+      '<button class="btn" data-act="scan-est" data-kcal="' + est.kcal + '" data-name="' + esc(name || est.name) + '">不想等：先按 ' + est.kcal + ' kcal 记一条</button>' +
+      '<div class="hint">' + esc(est.how) + '，记下后点那条能改。</div>' +
+      (why ? '<button class="btn plain" data-act="scan-retry">再查一次数据库</button>' : '') +
+      '<button class="btn plain" data-act="scan-guess">自己写名字和热量</button>' +
     '</div>');
+  if (!on) return;
+  webLookup({ name: name, barcode: code, skipOff: true }).then(function (r) {
+    var w = r.w;
+    if (seq !== bcSeq || !elSheet.querySelector('[data-bcwait="' + seq + '"]')) return;
+    if (!w) {
+      document.getElementById("web-box").innerHTML = '<div class="webrow" data-st="none">' + (r.err ? "官网也没查成（" + esc(r.err) + "）" : "超市官网也没查到这个条形码") + '。拍一下包装，或者先按下面的估算记。</div>';
+      return;
+    }
+    var ports = [w.portion && { label: "一份 " + w.portion + "g", grams: w.portion }, w.pack && w.pack !== w.portion && { label: "整包 " + w.pack + "g", grams: w.pack },
+      w.portion !== 100 && w.pack !== 100 && { label: "100 g", grams: 100 }].filter(Boolean);
+    openScanResultSheet({ code: code, name: name || w.name || "Barcode " + code, per_100g: w.per_100g, extra: { fiber: w.fiber || null }, portions: ports, default_portion: ports[0].label, ml: false,
+      w: w, est: w.level === "estimate" ? K4.slice() : w.miss, web: { st: w.level === "estimate" ? "est" : "same", lv: w.level, url: w.url, host: w.host, name: w.name, off: w.per_100g, miss: w.miss,
+        base: w.per_100g, now: w.per_100g, on: false, fields: K4.filter(function (k) { return w.level === "estimate" || w.miss.indexOf(k) < 0; }), why: "", from: "网上查到的数", d: todayStr() } });
+  });
 }
 export function scanManualGo(raw) {
   var code = normBarcode(raw);

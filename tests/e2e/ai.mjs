@@ -169,28 +169,36 @@ async function shoot(p, files) {
   await p.locator('[data-act="ai-photo"]').click();
   await (await fc).setFiles(files);
 }
+// The panel opens as soon as the label is read; the check against the shop's site finishes in the background
+const checked = p => p.waitForSelector('.webrow:not([data-st="busy"])', { timeout: 15000 });
 const foodCount = p => p.evaluate(() => JSON.parse(localStorage.getItem("caltrk7f3a.userfoods.v1")).length);
 const logCount = p => p.evaluate(() => JSON.parse(localStorage.getItem("caltrk7f3a.log.v1")).length);
 const foods0 = await foodCount(page), log0 = await logCount(page);
 await shoot(page, [ICON, ICON]);
 await page.waitForSelector('[data-act="draft-log"]', { timeout: 15000 }).catch(e => { console.log("dialogs:", dialogs, "errors:", errors); throw e; });
+await checked(page); await page.waitForTimeout(400);
 reply = null;
 {
-  const [read, web1, web2, review] = requests.map(r => r.body);
+  const [read, web1, web2] = requests.map(r => r.body);
   console.log("package requests:", requests.map(r => r.body.model + (r.body.tools ? "+" + r.body.tools[0].type : "") + "/" + r.body.output_config.effort + "/" + r.body.messages.length).join(", "));
-  if (requests.length !== 4) fail("expected read, web, web-resume, review; got " + requests.length);
+  if (requests.length !== 3) fail("expected read, web, web-resume (the shop's page settles it, no Opus review); got " + requests.length);
   const img = read.messages[0].content[0], sch = read.output_config.format.schema.properties;
   if (read.model !== "claude-sonnet-5-5" || read.output_config.effort !== "medium" || !sch.kind || !sch.package || !sch.items) fail("photo request config wrong");
   if (!/食物照片识别器/.test(read.system) || !/name 一律用英文/.test(read.system)) fail("photo prompt wrong");
   if (img.type !== "image" || img.source.type !== "base64" || img.source.media_type !== "image/jpeg" || read.messages[0].content.length !== 3) fail("images not sent as base64 blocks");
   if (!web1.tools || web1.tools[0].type !== "web_search_20260209" || web1.output_config.format) fail("web search request wrong (must not combine with structured output)");
   if (web2.messages.length !== 2 || web2.messages[1].role !== "assistant" || web2.messages[1].content[0].type !== "server_tool_use") fail("pause_turn not resumed with the paused turn");
-  if (review.model !== "claude-opus-5-5" || review.output_config.effort !== "medium" || !review.output_config.format.schema.properties.read || JSON.stringify(review.messages) !== JSON.stringify(read.messages)) fail("review request wrong");
-  // The label read contradicts itself (120 kcal vs ~56 from macros), so all four numbers come from the web copy;
-  // Opus (mocked with the same bad read) then disagrees with the corrected numbers and that is flagged — in the panel, not in a popup.
+  if (web1.tools[0].user_location.country !== "GB" || !/tesco\.com/.test(web1.system) || /120/.test(JSON.stringify(web1.messages))) fail("web search should look in the UK, name the shops, and not be told the number it is checking");
+  // The label read contradicts itself (120 kcal vs ~56 from macros), so all four numbers come from the shop's page — said in the panel, not in a popup.
   if (dialogs.length) fail("popup during a normal read: " + dialogs.join(" | "));
   if (await page.locator('[data-dper="fat"]').inputValue() !== "9.6") fail("web numbers not in the panel");
-  if (!/已换成网上查到的数/.test(await page.locator("#draft-warn").textContent()) || !/复核模型读数不同/.test(await page.locator("#draft-warn").textContent())) fail("warnings not in the panel");
+  const row = await page.locator("#web-box").textContent();
+  if (!/已换成官网的数（tesco\.com）/.test(row) || !/原来是 120 kcal · 蛋白 5 · 脂肪 7\.1 · 碳水 9/.test(row)) fail("check result not in the panel: " + row);
+  // Back to what was read, and to the shop's numbers again
+  await page.locator('[data-act="web-back"]').click();
+  if (await page.locator('[data-dper="carb"]').inputValue() !== "9" || !/和官网不一样/.test(await page.locator("#web-box").textContent())) fail("cannot go back to the label's numbers");
+  await page.locator('[data-act="web-use"]').click();
+  if (await page.locator('[data-dper="carb"]').inputValue() !== "3.9") fail("cannot switch to the shop's numbers");
   if (await foodCount(page) !== foods0 || await logCount(page) !== log0) fail("something was saved before confirming");
 }
 // Closed by accident → still there; edit a number, type grams, save + log in one tap
@@ -204,7 +212,7 @@ await page.locator('[data-act="draft-log"]').click();
 {
   const food = await userFood(page, "Tesco Greek Style Yogurt");
   console.log("saved package note:", food && food.note);
-  if (!food || food.per_100g.fat !== 9.6 || food.per_100g.protein !== 5.4 || food.aka !== "Tesco 希腊酸奶" || !/网上补：.*脂肪/.test(food.note) || !/复核模型读数不同/.test(food.note) || !/手动改过/.test(food.note)) fail("saved food wrong: " + JSON.stringify(food));
+  if (!food || food.per_100g.fat !== 9.6 || food.per_100g.protein !== 5.4 || food.aka !== "Tesco 希腊酸奶" || !/用官网（tesco\.com）的数，原来 120 kcal/.test(food.note) || !/手动改过/.test(food.note)) fail("saved food wrong: " + JSON.stringify(food));
   const last = await page.evaluate(() => JSON.parse(localStorage.getItem("caltrk7f3a.log.v1")).pop());
   if (last.food_id !== food.id || last.grams !== 180 || last.kcal !== 216) fail("logged entry wrong: " + JSON.stringify(last));
   if (await page.locator('[data-act="ai-resume"]').count()) fail("result still offered after saving");
@@ -215,11 +223,13 @@ await page.evaluate(k => { const c = JSON.parse(localStorage.getItem(k)); delete
 await page.reload();
 requests.length = 0; dialogs.length = 0;
 await shoot(page, [ICON]);
-await page.waitForSelector('[data-act="draft-log"]');
+await page.waitForSelector('[data-act="draft-log"]'); await checked(page);
 reply = () => ({ status: 401, json: { type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } } });
 await page.locator('[data-act="ai-switch"]').click();
+await page.waitForSelector("#in-fbkcal");
+await page.mouse.click(200, 10); await page.waitForTimeout(350);
 await page.locator('[data-act="ai-resume"]').click();
-if (!await page.locator('[data-act="draft-log"]').count() || !dialogs.length) fail("failed switch lost the first result");
+if (!await page.locator('[data-act="draft-log"]').count()) fail("failed switch lost the first result");
 reply = null; dialogs.length = 0;
 const before = requests.length, firstImg = JSON.stringify(requests[0].body.messages[0].content[0]);
 await page.locator('[data-act="ai-switch"]').click();
@@ -253,7 +263,7 @@ if (!/Tesco Greek Style Yogurt/.test(await page.locator("#quick-body").textConte
 await page.locator("#btn-clear").click();
 console.log("one key: package and meal recognised, kind switched without a new photo, save-only, resume and discard ok");
 
-// ── 5. Errors and refusals reach the user as one readable line ──
+// ── 5. Errors and refusals: the reason in one readable line, and always an estimate that can be logged ──
 async function textEstimate(r) {
   dialogs.length = 0; requests.length = 0; reply = () => r;
   await page.locator("#in-search").fill("番茄炒蛋盖饭");
@@ -261,7 +271,11 @@ async function textEstimate(r) {
   await page.waitForFunction(() => !document.querySelector("#ai-mod button[disabled]"));
   await page.waitForTimeout(100);
   reply = null;
-  return dialogs.join(" | ");
+  if (dialogs.length) fail("popup instead of the estimate sheet: " + dialogs.join(" | "));
+  if (!(Number(await page.locator("#in-fbkcal").inputValue()) > 0)) fail("no estimate offered");
+  const t = await page.locator("#sheet").textContent();
+  await page.mouse.click(200, 10); await page.waitForTimeout(350);
+  return t;
 }
 let d = await textEstimate({ status: 401, json: { type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } } });
 if (!/HTTP 401（密钥无效/.test(d) || requests.length !== 1) fail("401: " + d + " requests=" + requests.length);
@@ -269,6 +283,14 @@ d = await textEstimate({ json: claudeReply("", { content: [], stop_reason: "refu
 if (!/Claude 拒绝了这次请求（general_harms）/.test(d)) fail("refusal: " + d);
 d = await textEstimate({ status: 400, json: { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } } });
 if (!/HTTP 400：Your credit balance is too low/.test(d)) fail("400: " + d);
+{ // Log the estimate under what he typed; the edit sheet opens on it
+  reply = () => ({ status: 401, json: { type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } } });
+  await page.locator('[data-act="ai-text"]').click(); await page.waitForSelector("#in-fbkcal");
+  await page.locator("#in-fbkcal").fill("640"); await page.locator('[data-act="fb-log"]').click();
+  reply = null;
+  const last = await page.evaluate(() => JSON.parse(localStorage.getItem("caltrk7f3a.log.v1")).pop());
+  if (last.kcal !== 640 || last.name_raw !== "番茄炒蛋盖饭" || !last.pending || last.food_id) fail("logged estimate: " + JSON.stringify(last));
+}
 console.log("errors: 401, refusal, 400 explained");
 
 // ── 6. The SDK is a separate, lazily loaded file: if it fails to load, only AI is affected; refreshing (as the message says) fixes it ──
@@ -280,8 +302,8 @@ console.log("errors: 401, refusal, 400 explained");
   if (!(await page.locator(".chip[data-act=\"quick-log\"]").count())) fail("app did not render");
   await page.locator("#in-search").fill("番茄炒蛋盖饭");
   await page.locator('[data-act="ai-text"]').click();
-  await page.waitForTimeout(500);
-  if (!dialogs.some(d => /AI 模块没加载成功/.test(d)) || requests.length) fail("sdk load failure: " + dialogs.join(" | "));
+  await page.waitForSelector("#in-fbkcal");
+  if (!/AI 模块没加载成功/.test(await page.locator("#sheet").textContent()) || requests.length) fail("sdk load failure: " + await page.locator("#sheet").textContent());
   block = false;
   await page.reload();
   await page.locator("#in-search").fill("番茄炒蛋盖饭");
@@ -332,6 +354,7 @@ console.log("errors: 401, refusal, 400 explained");
   dialogs.length = 0; requests.length = 0; caRequests.length = 0;
   await shoot(page, [ICON]);
   await page.waitForSelector('[data-act="draft-log"]', { timeout: 15000 }).catch(e => { console.log("dialogs:", dialogs); throw e; });
+  await checked(page);
   const caModels = caRequests.map(r => r.body.model);
   console.log("fallback label:", requests.length, "Claude request(s); ChatAnywhere:", caModels.join(", "));
   if (requests.length !== 1 || JSON.stringify(caModels) !== JSON.stringify(["claude-sonnet-5-5", "gpt-4o-mini-search-preview"])) fail("label fallback routing wrong");
@@ -340,7 +363,7 @@ console.log("errors: 401, refusal, 400 explained");
   if (dialogs.some(d => /已自动改用/.test(d))) fail("fallback notice shown twice in one session");
   await page.locator('[data-act="draft-log"]').click();
   const food = await page.evaluate(() => JSON.parse(localStorage.getItem("caltrk7f3a.userfoods.v1")).filter(f => f.name === "Tesco Greek Style Yogurt").pop());
-  if (!food || !/没做 Opus 复核/.test(food.note) || !/网上补/.test(food.note)) fail("label note: " + (food && food.note));
+  if (!food || !/用官网（tesco\.com）的数/.test(food.note)) fail("label note: " + (food && food.note));
   // b2) both fail: the message keeps Claude's reason as well as ChatAnywhere's
   dialogs.length = 0;
   caReply = () => ({ status: 401, json: { error: { message: "invalid key" } } });
@@ -349,7 +372,9 @@ console.log("errors: 401, refusal, 400 explained");
   await page.waitForFunction(() => !document.querySelector("#ai-mod button[disabled]"));
   await page.waitForTimeout(100);
   caReply = null;
-  if (!dialogs.some(d => /Claude：HTTP 400：Your credit balance is too low/.test(d) && /自动改用 ChatAnywhere 也失败：ChatAnywhere HTTP 401/.test(d))) fail("double failure: " + dialogs.join(" | "));
+  { const t = await page.locator("#sheet").textContent();
+    if (!/Claude：HTTP 400：Your credit balance is too low/.test(t) || !/自动改用 ChatAnywhere 也失败：ChatAnywhere HTTP 401/.test(t)) fail("double failure: " + t); }
+  await page.mouse.click(200, 10); await page.waitForTimeout(350);
   // c) choose ChatAnywhere in settings: Claude is never called; a ChatAnywhere 401 is explained
   reply = null; dialogs.length = 0; requests.length = 0; caRequests.length = 0;
   await page.locator('.tabs [data-tab="export"]').click();
@@ -374,7 +399,8 @@ console.log("errors: 401, refusal, 400 explained");
   await page.waitForFunction(() => !document.querySelector("#ai-mod button[disabled]"));
   await page.waitForTimeout(100);
   caReply = null;
-  if (!dialogs.some(d => /ChatAnywhere HTTP 401（ChatAnywhere 密钥无效/.test(d))) fail("CA 401: " + dialogs.join(" | "));
+  { const t = await page.locator("#sheet").textContent();
+    if (!/ChatAnywhere HTTP 401（ChatAnywhere 密钥无效/.test(t) && !/按食物库估的/.test(t)) fail("CA 401: " + t); }
   console.log("ChatAnywhere: fallback, label routing, manual choice and errors ok");
 }
 

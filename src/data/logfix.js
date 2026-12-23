@@ -89,3 +89,35 @@ export var LOG_FIX = {
     why: "10/10 汤达人：碳水按标签应为每 100 克 50.6，原来读成 60.6，多记 13 克；热量不变。" }
 };
 export var LOG_FIX_FIELDS = ["kcal", "protein", "fat", "carb", "grams", "portion", "food_id", "name", "ai"];
+
+/* ── 食物的数改对之后，以前按错的数记的那几条跟着重算（v2.9）──────────
+   LOG_FIX 要知道流水 id，只能改到最近一次导出为止；这里按食物来：数值正好等于「旧的每 100 克 × 克数」的才重算，
+   他自己改过的不碰。old = 记的时候的每 100 克；grams = 生重（或连水的重量）→ 做熟后的克数，
+   只换正好等于整包重量的，他用厨房秤称出来的克数不动。新的每 100 克取 UF_FIX 里的。 */
+export var RECALC_BEFORE = "2026-12-24";   /* 这天之前的记录每次都查一遍（导入旧备份时也能改到），之后的只在第一次打开新版时查 */
+export var FOOD_RECALC = {
+  "uf-mtonjb9b": { old: { kcal: 316, protein: 5, fat: 16.2, carb: 35.6 }, why: "Tesco 薯片：原来把「每半包」那一列当成了每 100 克，按官网 216 千卡重算。" },
+  "uf-mujkeunx": { old: { kcal: 32, protein: 0.7, fat: 0.3, carb: 7.7 }, why: "草莓：按 Tesco 官网的数重算，主要是碳水 7.7 → 6.1。" },
+  "uf-mwoz6szs": { old: { kcal: 39, protein: 1.6, fat: 1.2, carb: 6.5 }, why: "烤蔬菜：扫码数据库热量录错，按 Tesco 官网 48 千卡重算。" },
+  "uf-mucs1s7j": { old: { kcal: 18, protein: 0.9, fat: 0.2, carb: 3.9 }, why: "小番茄：原来是估的，按 Tesco 官网 26 千卡重算。" },
+  "uf-murebcjr": { old: { kcal: 43, protein: 1.4, fat: 0.5, carb: 7.3 }, why: "黑莓：原来是估的，按 Tesco 官网 35 千卡重算。" },
+  "uf-mv7104rs": { old: { kcal: 125, protein: 6.6, fat: 3.9, carb: 16.8 }, why: "坦都里鸡肉饭：碳水把纤维多算了一遍，按 Tesco 官网 15.0 重算；热量没变。" },
+  "uf-mu044y37": { old: { kcal: 124, protein: 25.9, fat: 1.3, carb: 0.7 }, why: "提卡鸡肉片：脂肪、碳水读成了每 1/4 包那一列，按 Tesco 官网重算；热量没变。" },
+  "uf-mu8p5wzx": { old: { kcal: 34, protein: 2.8, fat: 0.4, carb: 4 }, why: "冷冻西兰花：原来是估的，按 Tesco 官网 29 千卡重算。" },
+  "uf-mumsmxsy": { old: { kcal: 57, protein: 0.7, fat: 0.2, carb: 7.3 }, why: "蓝莓：录成了每份那一列，按 Tesco 官网 45 千卡重算。" },
+  "uf-mu8p7cd3": { old: { kcal: 23, protein: 3, fat: 0.4, carb: 1.5 }, why: "冷冻菠菜：原来是估的，按 Tesco 官网 36 千卡重算。" },
+  "uf-mw3malyf": { old: { kcal: 57, protein: 10, fat: 0.2, carb: 6.4 }, why: "Arla 蓝莓酸奶：扫码数据库热量录错，按 Tesco 官网 71 千卡重算。" },
+  "uf-mu79dwwl": { old: { kcal: 407, protein: 7.1, fat: 19.5, carb: 60.6 }, why: "汤达人：碳水按标签应为每 100 克 50.6，原来读成 60.6；热量不变。" },
+  "uf-mu4f5dze": { old: { kcal: 209, protein: 23.8, fat: 11.1, carb: 3.2 }, grams: { 230: 182 }, why: "三文鱼排：成分表按熟重算，整包做熟去皮是 182 克，不是 230 克。" },
+  "uf-mu8p8024": { old: { kcal: 159, protein: 20.8, fat: 7.6, carb: 0.9 }, grams: { 390: 336 }, why: "芝士韭葱鸡胸：成分表按熟重算，整包做熟是 336 克，不是 390 克。" },
+  "uf-mvo6l2l1": { old: { kcal: 59, protein: 2.1, fat: 3.2, carb: 4.3 }, grams: { 161: 128 }, why: "豆芽炒蔬菜：成分表按熟重算，半包炒熟是 128 克，不是 161 克。" },
+  "uf-mwpbdjpf": { old: { kcal: 118, protein: 7.9, fat: 4, carb: 12 }, grams: { 400: 356 }, why: "鱼派：成分表按熟重算，400 克的一盒烤好是 356 克。" },
+  "uf-mu03wur3": { old: { kcal: 182, protein: 10.8, fat: 7.1, carb: 18.4 }, grams: { 290: 274 }, why: "鳕鱼鱼饼：成分表按熟重算，整包烤好是 274 克，不是 290 克。" },
+  "uf-mu79a2v8": { old: { kcal: 242, protein: 21.3, fat: 15.6, carb: 3.9 }, grams: { 230: 184 }, why: "甜辣三文鱼：成分表按熟重算，整包做熟去皮是 184 克，不是 230 克。" },
+  "uf-mvshprgs": { old: { kcal: 236, protein: 18, fat: 18, carb: 0.6 }, grams: { 200: 125 }, why: "马苏里拉：200 克是连水的重量，沥干是 125 克。" },
+  "uf-mw8fazal": { old: { kcal: 156, protein: 7.3, fat: 6.8, carb: 15.6 }, grams: { 400: 366 }, why: "提卡马萨拉鸡饭：成分表按熟重算，整包热好是 366 克，不是 400 克。" },
+  "uf-mwkzfav5": { old: { kcal: 120, protein: 7.5, fat: 3.2, carb: 15 }, grams: { 400: 364 }, why: "泰式绿咖喱鸡饭：成分表按熟重算，整包热好是 364 克，不是 400 克。" },
+  "uf-mwoyae17": { old: { kcal: 94, protein: 3.4, fat: 1.8, carb: 15.2 }, grams: { 450: 426 }, why: "芝士烤土豆：成分表按熟重算，整包热好是 426 克，不是 450 克。" },
+  "uf-mtojl53j": { old: { kcal: 129, protein: 24.7, fat: 1.9, carb: 2.7 }, grams: { 300: 248 }, why: "提卡烤鸡肉串：成分表按熟重算，整包烤好是 248 克，不是 300 克。" },
+  "uf-mumxk7bc": { old: { kcal: 131, protein: 19.6, fat: 2.7, carb: 6.2 }, grams: { 250: 213 }, why: "甜辣巴沙鱼：成分表按煎熟后算，整包煎好是 213 克，不是 250 克。" }
+};

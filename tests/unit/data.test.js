@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { BUILD } from "../../src/build.js";
 import { FOOD_LIBRARY, UF_FIX, UF_SAME_AS } from "../../src/data/foods.js";
-import { LOG_FIX } from "../../src/data/logfix.js";
+import { FOOD_RECALC, LOG_FIX } from "../../src/data/logfix.js";
 import { RAW_NAMES, UF_NAMES } from "../../src/data/names.js";
-import { applyLogFixesTo } from "../../src/lib/logfix.js";
+import { applyLogFixesTo, recalcOldTo } from "../../src/lib/logfix.js";
 import { hasZh, tidyName } from "../../src/lib/names.js";
 import { MAX_NAME } from "../../src/lib/util.js";
 
@@ -78,6 +78,40 @@ describe("applyLogFixesTo", () => {
   });
   it("shipped fixes all carry a reason", () => {
     for (const [id, fx] of Object.entries(LOG_FIX)) expect(typeof fx.why, id).toBe("string");
+  });
+});
+
+/* v2.9：食物的数改对后，按旧数记的那几条跟着重算 */
+describe("recalcOldTo", () => {
+  const list = { a: { old: { kcal: 300, protein: 10, fat: 10, carb: 40 }, grams: { 400: 360 }, why: "w。" } }, now = { kcal: 200, protein: 5, fat: 10, carb: 22 };
+  const e = (id, o) => ({ id, food_id: "a", ts: "2026-10-01T12:00", grams: 50, portion: "50 g", kcal: 150, protein: 5, fat: 5, carb: 20, ...o });
+  const run = (log, done = []) => { const r = recalcOldTo(log, done, list, { dup: "a" }, { a: { per_100g: now } }, "2026-12-24"); return [r, done]; };
+  it("changes entries that carry the old numbers, duplicates included, and nothing else", () => {
+    const log = [e("1"), e("2", { food_id: "dup" }), e("3", { kcal: 140 }), e("4", { food_id: "b" }), e("5", { grams: null })];
+    expect(run(log)[0]).toBe(true);
+    expect(log.map(x => x.kcal)).toEqual([100, 100, 140, 150, 150]);
+    expect(log[0]).toMatchObject({ protein: 2.5, carb: 11, grams: 50, orig: { kcal: 150, grams: 50 } });
+    expect(log[0].fix_why).toMatch(/原来记的是 150 千卡/);
+  });
+  it("turns the raw pack weight into the cooked one, only for that exact weight", () => {
+    const log = [e("1", { grams: 400, kcal: 1200, protein: 40, fat: 40, carb: 160, portion: "整包" })];
+    run(log);
+    expect(log[0]).toMatchObject({ grams: 360, portion: "360 g", kcal: 720 });
+  });
+  it("does not run twice, but still catches an old backup imported later", () => {
+    const log = [e("1")], [, done] = run(log);
+    expect(run(log, done)[0]).toBe(false);
+    log.push(e("2"), e("3", { ts: "2027-01-05T12:00" }));
+    run(log, done);
+    expect(log.map(x => x.kcal)).toEqual([100, 100, 150]);
+  });
+  it("shipped list: every food has its corrected numbers or cooked weight in UF_FIX", () => {
+    for (const [id, it] of Object.entries(FOOD_RECALC)) {
+      const fx = UF_FIX[id];
+      expect(fx && it.why, id).toBeTruthy();
+      if (it.grams) for (const g of Object.values(it.grams)) expect(fx.portions.map(p => p.grams), id).toContain(g);
+      else expect(fx.per_100g, id).not.toMatchObject(it.old);
+    }
   });
 });
 

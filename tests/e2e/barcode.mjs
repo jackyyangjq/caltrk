@@ -39,12 +39,16 @@ await page.waitForSelector('[data-act="scan-save"]', { timeout: 20000 });
 const meta = await page.locator(".sheet-h .meta").textContent();
 console.log("decoded:", meta);
 if (!meta.includes(code)) fail("barcode not decoded");
+await page.waitForSelector('.webrow:not([data-st="busy"])');   // crowd-entered numbers are checked against the shop's own site
 await page.mouse.click(200, 10); await page.waitForTimeout(350);
+let n = ai.length;
+if (n !== 1 || !/营养数据查找员/.test(ai[0].system)) fail("scan: expected one shop check, got " + n);
 
-// 2. AI record, unknown product: one AI call, numbers and name from Open Food Facts, barcode saved with the food
+// 2. AI record, unknown product: the photo and one shop check, numbers and name from Open Food Facts, barcode saved with the food
 await pick(() => page.locator('[data-act="ai-photo"]').click());
 await page.waitForSelector('[data-act="draft-log"]', { timeout: 20000 });
-if (ai.length !== 1) fail("unknown product: expected 1 AI request, got " + ai.length);
+await page.waitForSelector('.webrow:not([data-st="busy"])');
+if (ai.length !== n + 2 || !/营养数据查找员/.test(ai[n + 1].system)) fail("unknown product: expected the photo and the shop check, got " + ai.length);
 if (await page.locator('[data-dper="kcal"]').inputValue() !== "263") fail("numbers not filled from Open Food Facts");
 if (!/Seeded Batch Loaf/.test(await page.locator("#in-dname").inputValue())) fail("name not filled from Open Food Facts");
 await page.locator('[data-act="draft-save"]').click();
@@ -55,11 +59,11 @@ if (!/已存进我的食物/.test(await page.locator(".toast").textContent())) f
 // 3. Same photo again: known now → its panel opens, no AI call; "let the AI read it" is still there
 await pick(() => page.locator('[data-act="ai-photo"]').click());
 await page.waitForSelector('[data-act="pick-portion"]', { timeout: 20000 });
-if (ai.length !== 1) fail("known product still called the AI");
+if (ai.length !== n + 2) fail("known product still called the AI");
 if (!(await page.locator(".sheet-h .nm").textContent()).includes("Seeded Batch Loaf")) fail("wrong food opened");
 await page.locator('[data-act="ai-force"]').click();
 await page.waitForSelector('[data-act="draft-log"]', { timeout: 20000 });
-if (ai.length !== 2) fail("force re-read did not call the AI");
+if (ai.length < n + 3) fail("force re-read did not call the AI");
 if (!(await page.locator('[data-act="draft-use-food"]').count())) fail("no \"you already have this\" suggestion");
 await page.locator('[data-act="draft-use-food"]').first().click();
 await page.waitForSelector('[data-act="pick-portion"]');

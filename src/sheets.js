@@ -1,6 +1,8 @@
 import { MAX_G, MAX_KCAL, MAX_NAME, dayLabel, esc, kcalOf, newId, protOf, todayStr } from "./lib/util.js";
 import { entryTs, setFlash, viewDate } from "./state.js";
 import { icon } from "./icons.js";
+import { aiReady } from "./ai.js";
+import { storedWeb, webBox } from "./official.js";
 import { DB, K, entryName, foodById, USER_FOODS, lastGramsOf, persist, rawName } from "./store.js";
 import { clearSearch, quickToggleBtn, renderToday } from "./views/today.js";
 
@@ -85,7 +87,10 @@ export function openPortionSheet(foodId, replaceId, fromPhoto, ts) {
       (f.fix_why ? '<div class="note">✎ 已修正：' + esc(f.fix_why) + '</div>' : '') +
       (entryFixNote(replaceId)) +
       (f.note ? '<div class="note">' + esc(f.note) + '</div>' : '') +
+      webBox(storedWeb(f.id), f.id) +
       quickToggleBtn(f.id, true) +
+      /* 去超市官网核对（v2.9）：通用食物不是哪一家的商品，不用查 */
+      (f.src === "generic" || storedWeb(f.id) ? '' : '<button class="btn plain" data-act="web-again" data-ctx="' + f.id + '">' + (aiReady() ? '数不对？去超市官网核对' : '去超市官网核对（要先填 AI 密钥）') + '</button>') +
       /* 删除我的食物：从食物库那一页挪到这里（v2.8），改旧记录时不出现，免得和「删除这条记录」混 */
       (!replaceId && USER_FOODS.some(function (x) { return x.id === f.id; }) ? '<button class="btn danger" data-act="del-userfood" data-food="' + f.id + '">从我的食物里删除</button>' : '') +
       (replaceId ? '<button class="btn danger" data-act="delete-entry">删除这条记录</button>' : '') +

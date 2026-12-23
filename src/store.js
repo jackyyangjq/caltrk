@@ -1,8 +1,8 @@
 import { FOOD_LIBRARY, UF_FIX, UF_SAME_AS } from "./data/foods.js";
-import { LOG_FIX } from "./data/logfix.js";
+import { FOOD_RECALC, LOG_FIX, RECALC_BEFORE } from "./data/logfix.js";
 import { RAW_NAMES, UF_NAMES } from "./data/names.js";
 import { genericById, setGenericView } from "./generic.js";
-import { applyLogFixesTo } from "./lib/logfix.js";
+import { applyLogFixesTo, recalcOldTo } from "./lib/logfix.js";
 import { tidyName } from "./lib/names.js";
 
 /* ── 存储（键名一经发布不得更改，设计 §4.6）──────────────── */
@@ -71,7 +71,8 @@ export function persist(key, val) {
 export function applyLogFixes() {
   if (storeBroken) return;
   var done = Array.isArray(DB.settings.log_fix_done) ? DB.settings.log_fix_done : [];
-  if (applyLogFixesTo(DB.log, done, LOG_FIX)) {
+  var a = applyLogFixesTo(DB.log, done, LOG_FIX), b = recalcOldTo(DB.log, done, FOOD_RECALC, UF_SAME_AS, UF_FIX, RECALC_BEFORE);
+  if (a || b) {
     DB.settings.log_fix_done = done;
     persist(K.log, DB.log);
     persist(K.settings, DB.settings);
@@ -97,7 +98,7 @@ export function ufView(f) {
   if (o.note) o.note = String(o.note).replace(/^(AI 识别：)+/, "AI 识别：").replace(/\b(pack_grams|pack_kcal|per_100g|portions|read)\b/g, function (w) { return NOTE_WORDS[w]; });
   /* 名字（v2.7 纯英文）：优先级见 data/names.js 开头；存着的原名留作搜索用的别名 */
   o.name = UF_NAMES[f.id] || tidyName(o.name);
-  return named(withAka(o, [fx && fx.name, f.name]));
+  return named(webbed(withAka(o, [fx && fx.name, f.name])));
 }
 var NOTE_WORDS = { pack_grams: "整包克数", pack_kcal: "整包热量", per_100g: "每 100 克", portions: "份量", read: "读数" };
 function withAka(f, more) {
@@ -114,6 +115,32 @@ export function named(f) {
   return n && n !== f.name ? withAka(Object.assign({}, f, { name: n }), [f.name]) : f;
 }
 setGenericView(named);
+/* 和官网核对的结果（official.js）：settings.web[食物 id]。on = 他选了用官网的数，盖在食物上；原来的数留着，随时换得回去 */
+export function webCheckOf(id) { var m = DB.settings.web; return m && typeof m === "object" && m[id] || null; }
+export function setWebCheck(id, w) {
+  if (!DB.settings.web || typeof DB.settings.web !== "object") DB.settings.web = {};
+  if (w) DB.settings.web[id] = w; else delete DB.settings.web[id];
+  persist(K.settings, DB.settings);
+}
+function webbed(f) {
+  var w = webCheckOf(f.id);
+  return w && w.on && w.now ? Object.assign({}, f, { per_100g: Object.assign({}, f.per_100g, w.now) }) : f;
+}
+/* 按食物现在的数重算以前记的那几条。dry：只数有几条会变 */
+export function recalcEntries(id, dry) {
+  var f = foodById(id), n = 0;
+  if (!f) return 0;
+  function r1(x) { return Math.round(x * 10) / 10; }
+  DB.log.forEach(function (e) {
+    if (!e.food_id || (UF_SAME_AS[e.food_id] || e.food_id) !== id || !(e.grams > 0)) return;
+    var p = f.per_100g, k = e.grams / 100, v = { kcal: Math.round(p.kcal * k), protein: r1(p.protein * k), fat: r1(p.fat * k), carb: r1(p.carb * k) };
+    if (Object.keys(v).every(function (x) { return Math.abs((e[x] || 0) - v[x]) < (x === "kcal" ? 1 : 0.15); })) return;
+    n++;
+    if (!dry) Object.assign(e, v);
+  });
+  if (n && !dry) persist(K.log, DB.log);
+  return n;
+}
 export function setCustomNames(map) {
   if (!DB.settings.names || typeof DB.settings.names !== "object") DB.settings.names = {};
   Object.keys(map).forEach(function (k) { if (map[k]) DB.settings.names[k] = map[k]; else delete DB.settings.names[k]; });
@@ -130,7 +157,7 @@ export function allFoodsRaw() {
   /* 并掉的重复条目，原来的名字转给留下的那条，用老名字照样搜得到 */
   var old = {};
   USER_FOODS.forEach(function (f) { var to = UF_SAME_AS[f.id]; if (to) (old[to] || (old[to] = [])).push(f.name); });
-  return FOOD_LIBRARY.map(named).concat(USER_FOODS.map(ufView)).map(function (f) {
+  return FOOD_LIBRARY.map(function (f) { return named(webbed(f)); }).concat(USER_FOODS.map(ufView)).map(function (f) {
     return old[f.id] ? withAka(Object.assign({}, f), old[f.id]) : f;
   });
 }

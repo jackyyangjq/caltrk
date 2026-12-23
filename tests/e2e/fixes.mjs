@@ -4,11 +4,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
-import { MOCK, NOW, buildFixture, claudeReply } from "./fixture.mjs";
+import { MOCK } from "./fixture.mjs";
+import { ICON, LOG, SET, UF, food, opener } from "./open.mjs";
 import { ean13Svg } from "./ean13.mjs";
 
-const url = process.argv[2], P = "caltrk7f3a.", LOG = P + "log.v1", UF = P + "userfoods.v1", SET = P + "settings.v1";
-const ICON = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../apple-touch-icon.png");
+const url = process.argv[2], P = "caltrk7f3a.";
 const CODE = "5057753936686";
 const browser = await chromium.launch();
 let ok = true;
@@ -16,39 +16,9 @@ const fail = m => { console.log("FAIL:", m); ok = false; };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fx-")), png = path.join(tmp, "bc.png");
 { const p = await browser.newPage(); await p.setContent(ean13Svg(CODE)); await p.locator("svg").screenshot({ path: png }); await p.close(); }
 
-const food = (id, name, kcal, o = {}) => ({ id, name, per_100g: { kcal, protein: 5, fat: 3, carb: 10 }, portions: [{ label: "一份", grams: 100 }],
-  default_portion: "一份", confidence: "low", added: "2026-10-01", ...o });
 const item = (name, zh, grams, kcal) => ({ name, zh, grams, per_100g: { kcal, protein: 5, fat: 3, carb: 10 }, portions: [{ label: "一份", grams }] });
 const mealOf = (...items) => JSON.stringify({ items, note: "" });
-/* o: foods (added to My foods), settings, log, reply(sys) → AI text, off (Open Food Facts JSON) */
-async function open(name, o = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await ctx.newPage();
-  page.setDefaultTimeout(10000);
-  page.ai = 0; page.dialogs = [];
-  page.on("pageerror", e => fail(name + ": page error " + e.message));
-  page.on("dialog", d => { page.dialogs.push(d.message()); d.accept(); });
-  await page.clock.setFixedTime(new Date(o.now || NOW));
-  await page.route(u => !u.href.startsWith("http://localhost"), r => r.abort());
-  await page.route("https://world.openfoodfacts.org/**", r => o.off ? r.fulfill({ json: o.off }) : r.fulfill({ status: 404, json: { status: 0 } }));
-  await page.route("https://api.anthropic.com/**", async r => {
-    page.ai++;
-    const t = o.reply(r.request().postDataJSON().system, page.ai);
-    return t ? r.fulfill({ json: claudeReply(t) }) : r.abort();
-  });
-  const fx = buildFixture(), put = (k, f) => { fx[k] = JSON.stringify(f(JSON.parse(fx[k]))); };
-  put(UF, a => a.concat(o.foods || [])); put(SET, s => Object.assign(s, o.settings)); put(LOG, a => a.concat(o.log || []));
-  await page.goto(url + "apple-touch-icon.png");
-  await page.evaluate(d => { localStorage.clear(); for (const k in d) localStorage.setItem(k, d[k]); }, fx);
-  await page.goto(url);
-  await page.waitForTimeout(300);
-  page.get = k => page.evaluate(k => JSON.parse(localStorage.getItem(k)), k);
-  page.act = (a, more = "") => page.locator(`[data-act="${a}"]${more}`).first().click();
-  page.shoot = async (files = [ICON], how = () => page.act("ai-photo")) => { const fc = page.waitForEvent("filechooser"); await how(); await (await fc).setFiles(files); };
-  page.say = async t => { await page.fill("#in-search", t); await page.act("ai-text"); await page.waitForSelector('[data-act="meal-confirm"]'); };
-  page.shut = async () => { await page.mouse.click(200, 5); await page.waitForTimeout(350); };
-  page.txt = s => page.locator(s).first().textContent();
-  return page;
-}
+const open = opener(browser, url, fail);
 const cases = {
   async "renamed dish is not logged as the old food"() {
     const p = await open("rename", { foods: [food("uf-a", "Beef Noodle Soup", 110, { aka: "牛肉面" })], reply: () => mealOf(item("Beef Noodle Soup", "牛肉面", 500, 60)) });
@@ -81,7 +51,7 @@ const cases = {
     await p.fill("#in-search", CODE); await p.act("scan-code");
     await p.waitForSelector('[data-act="scan-save"]');
     await p.shoot([ICON], () => p.act("scan-ai-label"));
-    await p.waitForSelector('[data-act="draft-log"]');
+    await p.waitForSelector('[data-act="draft-log"]'); await p.checked();
     const v = await p.$$eval("[data-dper]", els => els.map(e => e.value).join("/"));
     if (v !== "220/8/3/38") fail("rejected numbers used again: " + v);
     await p.act("draft-save");
@@ -169,9 +139,9 @@ const cases = {
   async "failed photo can be sent again"() {
     let down = true;
     const p = await open("retry", { reply: () => down ? "not json" : MOCK.photo("meal") });
-    await p.shoot(); await p.waitForSelector('.toast [data-toast="act"]');
+    await p.shoot(); await p.waitForSelector("#in-fbkcal");
     down = false;
-    await p.locator('.toast [data-toast="act"]').click(); await p.waitForSelector('[data-act="meal-confirm"]');
+    await p.act("fb-retry"); await p.waitForSelector('[data-act="meal-confirm"]');
   },
   async "editing keeps his words, importing an old backup does not double"() {
     const p = await open("edit", { log: [{ id: "g1", ts: "2026-10-06T09:00", food_id: null, name_raw: "薯条", grams: null, kcal: 400, protein: null, confidence: "guess", pending: true, amount_note: "全部" }], reply: () => null });

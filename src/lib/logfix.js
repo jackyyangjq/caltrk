@@ -19,3 +19,30 @@ export function applyLogFixesTo(log, done, fixes) {
   });
   return changed;
 }
+
+/* 食物的数改对之后重算旧流水（data/logfix.js FOOD_RECALC）。sameAs：并掉的重复条目 → 留下的那条；fix：UF_FIX。
+   只动数值正好等于「旧的每 100 克 × 克数」的记录。每样食物记一笔 "re:"+id；before 之前的记录不管记没记过都查
+   （重算过的不再等于旧数，不会改第二遍）。返回有没有改动 */
+export function recalcOldTo(log, done, list, sameAs, fix, before) {
+  var changed = false;
+  function r1(x) { return Math.round(x * 10) / 10; }
+  function at(p, g) { return { kcal: Math.round(p.kcal * g / 100), protein: r1(p.protein * g / 100), fat: r1(p.fat * g / 100), carb: r1(p.carb * g / 100) }; }
+  log.forEach(function (e) {
+    var id = e.food_id && (sameAs[e.food_id] || e.food_id), it = list[id];
+    if (!it || !(e.grams > 0) || !(done.indexOf("re:" + id) < 0 || (e.ts || "") < before)) return;
+    var was = at(it.old, e.grams), g = it.grams && it.grams[e.grams] || e.grams, now = at(fix[id] && fix[id].per_100g || it.old, g);
+    /* 老版本算出来的末位偶尔差 0.1 / 1 */
+    if (Object.keys(was).some(function (k) { return Math.abs((e[k] || 0) - was[k]) > (k === "kcal" ? 1 : 0.11); })) return;
+    if (g === e.grams && Object.keys(now).every(function (k) { return now[k] === was[k]; })) return;
+    var orig = {};
+    ["kcal", "protein", "fat", "carb", "grams", "portion"].forEach(function (k) { orig[k] = e.hasOwnProperty(k) ? e[k] : null; });
+    if (!e.orig) e.orig = orig;
+    Object.assign(e, now);
+    if (g !== e.grams) { e.grams = g; e.portion = g + " g"; }
+    e.fix_why = it.why + "原来记的是 " + orig.kcal + " 千卡" + (g !== orig.grams ? "、" + orig.grams + " 克" : "") + "。";
+    e.fixed = "2026-12-23";
+    changed = true;
+  });
+  Object.keys(list).forEach(function (id) { if (done.indexOf("re:" + id) < 0) { done.push("re:" + id); changed = true; } });
+  return changed;
+}

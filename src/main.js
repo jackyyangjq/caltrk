@@ -1,12 +1,14 @@
 import { aiBusy, aiEstimateMealText, aiNeedKey, aiPhotoStart, aiReady, aiRunPhotos, aiShot, saveAiKey } from "./ai.js";
+import { fbLog, fbPicker, fbRetry, logEstimate } from "./fallback.js";
 import { GENERIC, loadGeneric } from "./generic.js";
 import { icon } from "./icons.js";
 import { MAX_G, MAX_NAME, todayStr } from "./lib/util.js";
 import { renameByAi, renameOpen, renameSave } from "./rename.js";
-import { MEAL_DRAFT, aiResume, aiSwitch, draftDay, draftPortion, draftSave, draftUseFood, dropDrafts, mealConfirm, mealDel, mealPickPortion, mealRecalc, mealRename } from "./results.js";
-import { lookupBarcode, scanClose, scanLiveStart, scanManualGo, scanPhotoStart, scanSave, scanTorch, scanUseFood, scanWarnRefresh, setScanDraft } from "./scan.js";
+import { checkStored, storedPast, storedSwitch } from "./official.js";
+import { MEAL_DRAFT, aiResume, aiSwitch, draftDay, draftPortion, draftSave, draftUseFood, draftWebAct, dropDrafts, mealConfirm, mealDel, mealPickPortion, mealRecalc, mealRename } from "./results.js";
+import { lookupBarcode, scanClose, scanLiveStart, scanManualGo, scanPhotoStart, scanSave, scanTorch, scanUseFood, scanWarnRefresh, scanWebAct, setScanDraft } from "./scan.js";
 import { addEntry, aiEntryPer100, closeSheet, confirmGuess, deleteEntry, elSheet, guessAmount, openAiEntrySheet, openGuessSheet, openOrphanSheet, openPortionSheet, setGuessAmount, showUndoToast } from "./sheets.js";
-import { REVERT_MIN, setFlash, setViewDate, setViewDateRaw, syncTopbar, viewDate, viewingToday } from "./state.js";
+import { REVERT_MIN, entryTs, setFlash, setViewDate, setViewDateRaw, syncTopbar, viewDate, viewingToday } from "./state.js";
 import { DB, K, UF_KEY, USER_FOODS, dayComplete, foodById, persist, rawName, reloadDB, setDayComplete, setUserFoods, storeBroken } from "./store.js";
 import { presetOf, setTrainingMin, toggleTraining, trainingKcal, trainingMin, trainingOfView } from "./training.js";
 import { doExport, importInput, renderExport } from "./views/export.js";
@@ -30,6 +32,8 @@ import { voiceCancel, voiceStart, voiceStop } from "./voice.js";
      ai.js               AI 识别：提示词、发请求、「AI 记录」拍照流程（Claude API / ChatAnywhere）
      rename.js           改食物名：手动改，或让 AI 把剩下的中文名改成英文
      results.js          AI 识别结果面板：核对、改、存、记
+     official.js         去超市官网核对（拍的、扫的自动查，存过的点一下查）
+     fallback.js         AI 用不了时的估算
      scan.js             条形码
      voice.js            语音记录（浏览器语音识别转文字，再交给 ai.js）
      training.js         今日训练
@@ -62,7 +66,8 @@ document.querySelector(".tabs").addEventListener("click", function (ev) {
 /* 快速连点保护：这些动作依赖面板还开着 */
 export var NEED_SHEET = { "pick-portion": 1, "pick-grams": 1, "confirm-grams": 1, "confirm-guess": 1, "delete-entry": 1, "pick-amount": 1, "meal-del": 1, "meal-confirm": 1, "meal-portion": 1, "ai-entry-save": 1,
                    "ai-switch": 1, "ai-force": 1, "rename-open": 1, "del-userfood": 1, "rename-save": 1, "draft-portion": 1, "draft-log": 1, "draft-save": 1, "draft-use-food": 1,
-                   "scan-save": 1, "scan-use-food": 1, "scan-ai-label": 1, "scan-manual-go": 1, "scan-retry": 1, "scan-guess": 1 };
+                   "scan-save": 1, "scan-use-food": 1, "scan-ai-label": 1, "scan-manual-go": 1, "scan-retry": 1, "scan-guess": 1, "scan-est": 1,
+                   "web-use": 1, "web-back": 1, "web-again": 1, "web-past": 1, "fb-log": 1, "fb-retry": 1, "fb-picker": 1 };
 document.addEventListener("click", function (ev) {
   var b = ev.target.closest("[data-act]");
   if (!b) return;
@@ -198,6 +203,21 @@ document.addEventListener("click", function (ev) {
     if (!aiBusy) aiPhotoStart({ kind: "package", barcode: bcA, rejected: rej });
   }
   else if (act === "scan-guess") openGuessSheet("", null);
+  else if (act === "scan-est") logEstimate(b.getAttribute("data-name"), Number(b.getAttribute("data-kcal")), entryTs());
+  /* 官网核对（v2.9）：data-ctx = draft 拍的 / scan 扫的 / 存过的食物的 id */
+  else if (act === "web-use" || act === "web-back" || act === "web-again") {
+    var ctx = b.getAttribute("data-ctx");
+    if (act === "web-again" && !aiReady()) aiNeedKey();
+    else if (ctx === "draft") draftWebAct(act);
+    else if (ctx === "scan") scanWebAct(act);
+    else if (act === "web-again") { checkStored(ctx); if (b.classList.contains("btn")) b.remove(); }
+    else storedSwitch(ctx, act === "web-use");
+  }
+  else if (act === "web-past") storedPast(b.getAttribute("data-ctx"));
+  /* AI 用不了时的估算（fallback.js） */
+  else if (act === "fb-log") fbLog();
+  else if (act === "fb-retry") fbRetry();
+  else if (act === "fb-picker") fbPicker();
   /* 快速记录选谁（v2.4）：编辑模式开关、加入、移除，以及各处的「快速记录」开关 */
   else if (act === "quick-edit") { if (!quickEdit) initQuick(); setQuickEdit(!quickEdit); renderQuickBody(); }
   else if (act === "quick-pin" || act === "quick-drop") { quickSet(b.getAttribute("data-food"), act === "quick-pin"); renderQuickBody(); }

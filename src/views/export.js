@@ -62,7 +62,8 @@ export function renderExport() {
     '<div class="note">两个密钥都只存在这台手机的浏览器里：不进导出文件、不进代码仓库，页面从手机直连 Anthropic（api.anthropic.com）或 ChatAnywhere（api.chatanywhere.org）。' +
     '选「Claude 官方」时，Claude 报错（比如当月额度用完、到了花费上限）而 ChatAnywhere 密钥也填了，这一次会自动改用 ChatAnywhere 完成并提示你；额度长期用完的话直接选 ChatAnywhere，省掉每次先试 Claude。' +
     '用 Claude 时一次识别约 1–3 美分，花了多少在 Claude Console 里看。开了复核后，拍包装食品会让 ' + AI_REVIEW_LABEL + ' 把同样的照片再读一遍、读数不一致时提醒（每次多花约 3–6 美分）；走 ChatAnywhere 的那次不复核。' +
-    '成分表没拍清时，会先按照片里的条形码查免费的 Open Food Facts，查不到再联网搜索同款的官方营养表（用 Claude 时用 Claude 的联网搜索，用 ChatAnywhere 时用它的搜索模型），把没看清的数字补上。' +
+    '拍包装食品、扫没存过的条形码时，会自动去超市或品牌官网找同一款核对：没看清的补上，明显读错的换掉，只是不一样的列出来让你选；官网没有同款就按同类产品估。存过的食物在它的面板里点「去超市官网核对」。每查一次约多花 1–5 美分（搜索 1 美分一次，最多搜 4 次，另加读网页的费用）；用 ChatAnywhere 时用它的搜索模型。' +
+    'AI 用不了的时候也会给一个估算，先记下，以后再改。' +
     '另外每次识别都自动做免费的算术交叉验证（整包热量 vs 每100g×重量、热量 vs 碳蛋脂）。</div></div>' +
     '<div class="mod"><button class="btn solid" data-act="do-export">导出全部数据</button>' +
     '<div class="note">每周一次。文件会出现在「文件」App 的下载项里，' +
@@ -113,7 +114,7 @@ export function importBackup(txt) {
         var have = Array.isArray(st[k]) ? st[k] : [];
         ds[k].forEach(function (x) { if (have.indexOf(x) < 0) { have.push(x); stN++; } });
         st[k] = have;
-      } else if ((k === "barcode_map" || k === "names") && ds[k] && typeof ds[k] === "object") {
+      } else if ((k === "barcode_map" || k === "names" || k === "web") && ds[k] && typeof ds[k] === "object") {
         if (!st[k]) st[k] = {};
         Object.keys(ds[k]).forEach(function (b) { if (!st[k][b]) { st[k][b] = ds[k][b]; stN++; } });
       } else if (k === "quick" && ds[k] && typeof ds[k] === "object" && (!st.quick || st.quick.seeded)) {

@@ -53,7 +53,10 @@ if (await toast() !== "没选到照片") fail("no hint on empty change");
 // 2. Every picked photo unreadable (0-byte iCloud placeholder, junk) → one clear message + help, no API call
 dialogs.length = 0; requests.length = 0;
 await pick("ai-photo", [EMPTY, JUNK]);
-if (!dialogs.some(d => /一张都没读出来/.test(d)) || requests.length) fail("all-unreadable: " + dialogs.join(" | ") + " requests=" + requests.length);
+const none = await page.locator("#sheet").textContent();
+if (!/一张都没读出来/.test(none) || dialogs.length || requests.length) fail("all-unreadable: " + none + " requests=" + requests.length);
+if (!(Number(await page.locator("#in-fbkcal").inputValue()) > 0)) fail("all-unreadable: no estimate");
+await page.locator('[data-act="fb-picker"]').click();
 if (!/Unable to Load Photos/.test(await page.locator("#sheet").textContent())) fail("help sheet not opened after all-unreadable");
 await page.locator('[data-act="close-sheet"]').click();
 await page.waitForTimeout(400);

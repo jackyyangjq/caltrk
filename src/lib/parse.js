@@ -2,18 +2,39 @@ import { atwaterWarn } from "./checks.js";
 import { tidyName } from "./names.js";
 import { MAX_G, MAX_NAME } from "./util.js";
 
-export function webParse(txt) {
-  var s = String(txt).replace(/```json|```/g, "");
-  var a = s.indexOf("{"), b = s.lastIndexOf("}");
-  if (a < 0 || b <= a) return null;
-  var o; try { o = JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
-  if (!o || o.found !== true || !o.per_100g) return null;
-  function num(x, hi) { x = Number(x); return (isFinite(x) && x >= 0 && x <= hi) ? Math.round(x * 10) / 10 : null; }
-  var per = { kcal: num(o.per_100g.kcal, 900), protein: num(o.per_100g.protein, 100), fat: num(o.per_100g.fat, 100), carb: num(o.per_100g.carb, 100) };
-  if (per.kcal == null || per.protein == null || per.fat == null || per.carb == null) return null;
+/* 四个数缺了哪个就按剩下的热量补一个（v2.9：缺一个数不再整条作废）。返回 { per, miss: 补出来的字段 }；一个都没有给 null */
+var KC = { protein: 4, fat: 9, carb: 4 }, SHARE = { protein: 0.2, fat: 0.35, carb: 0.45 };
+export function completePer(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  function num(x, hi) { var v = x == null || x === "" ? NaN : Number(x); return isFinite(v) && v >= 0 && v <= hi ? Math.round(v * 10) / 10 : null; }
+  var per = { kcal: num(raw.kcal, 900), protein: num(raw.protein, 100), fat: num(raw.fat, 100), carb: num(raw.carb, 100) }, ms = ["protein", "fat", "carb"];
+  var miss = Object.keys(per).filter(function (k) { return per[k] == null; }), lost = ms.filter(function (k) { return per[k] == null; });
+  if (miss.length === 4) return null;
+  var known = ms.reduce(function (t, k) { return t + (per[k] || 0) * KC[k]; }, 0);
+  if (per.kcal == null) { if (lost.length) return null; per.kcal = known; }
+  var left = Math.max(0, per.kcal - known), share = lost.reduce(function (t, k) { return t + SHARE[k]; }, 0);
+  lost.forEach(function (k) { per[k] = Math.min(100, Math.round(left * SHARE[k] / share / KC[k] * 10) / 10); });
   per.kcal = Math.round(per.kcal);
-  return { per_100g: per, fiber: num(o.per_100g.fiber, 100) || 0,
-           src: (String(o.matched_name || "").slice(0, MAX_NAME) + " " + String(o.source || "").slice(0, 80)).trim() };
+  return { per: per, miss: miss };
+}
+
+/* 联网核对的回复（ai.js AI_SYS_WEB）→ { level, per_100g, miss, fiber, name, url, host, pack, portion, note }；读不懂给 null。
+   说是官网却给不出网址的只当估算；网址是营养数据库的不算官网 */
+var DB_HOST = /openfoodfacts|nutracheck|fatsecret|myfitnesspal|fitatu|calorieking|nutritionix|eatthismuch|carbmanager|yazio|calori|wikipedia/;
+export function webParse(txt) {
+  var o = jsonIn(txt), c = o && completePer(o.per_100g);
+  if (!c) return null;
+  var level = /^(official|database|estimate)$/.test(o.level) ? o.level : null;
+  if (!level) return null;
+  var url = /^https?:\/\/[^\s"'<>]+$/.test(String(o.source || "")) ? String(o.source).slice(0, 300) : "";
+  var host = url.replace(/^https?:\/\/(www\.)?/, "").split(/[/?#:]/)[0].toLowerCase();
+  if (level !== "estimate" && !url) level = "estimate";
+  if (level === "official" && DB_HOST.test(host)) level = "database";
+  function g(x) { x = Number(x); return isFinite(x) && x >= 1 && x <= MAX_G ? Math.round(x) : null; }
+  var fib = Number(o.per_100g.fiber);
+  return { level: level, per_100g: c.per, miss: c.miss, fiber: isFinite(fib) && fib > 0 && fib <= 100 ? Math.round(fib * 10) / 10 : 0,
+           name: tidyName(cleanStr(o.matched_name, MAX_NAME)), url: level === "estimate" ? "" : url, host: level === "estimate" ? "" : host,
+           pack: g(o.pack_grams), portion: g(o.portion_grams), note: cleanStr(o.note, 120) };
 }
 
 /* 从回复里抠出 JSON 对象（ChatAnywhere 没有结构化输出，可能带代码块标记或前后多几个字）；已经是对象的原样用 */
@@ -40,11 +61,11 @@ export function aiParsePhoto(txt) {
 
 export function aiParseFood(txt) {
   var o = jsonIn(txt);
-  if (!o || typeof o.name !== "string" || !o.per_100g) return null;
-  function num(x, lo, hi) { x = Number(x); return (isFinite(x) && x >= lo && x <= hi) ? Math.round(x * 10) / 10 : null; }
-  var kcal = num(o.per_100g.kcal, 0, 900), pr = num(o.per_100g.protein, 0, 100),
-      ft = num(o.per_100g.fat, 0, 100), cb = num(o.per_100g.carb, 0, 100);
-  if (kcal == null || pr == null || ft == null || cb == null) return null;
+  if (!o || typeof o.name !== "string" || !(o.name.trim() || o.per_100g)) return null;
+  /* 没读到的数它有时填 0：当成没有，按剩下的热量估 */
+  var raw = Object.assign({}, o.per_100g);
+  ["kcal", "protein", "fat", "carb"].forEach(function (k) { if (!(o.read && o.read[k] === true) && !(Number(raw[k]) > 0)) raw[k] = null; });
+  var c = completePer(raw) || { per: { kcal: 0, protein: 0, fat: 0, carb: 0 }, miss: ["kcal", "protein", "fat", "carb"] };   /* 一个数都没有：先占位，后面按名字去查 */
   var ports = Array.isArray(o.portions) ? o.portions.filter(function (x) {
     return x && typeof x.label === "string" && Number(x.grams) > 0 && Number(x.grams) <= 2000;
   }).slice(0, 3).map(function (x) { return { label: String(x.label).slice(0, 12), grams: Math.round(Number(x.grams)) }; }) : [];
@@ -52,10 +73,10 @@ export function aiParseFood(txt) {
   var want = String(o.default_portion || "").slice(0, 12);   /* 份量名截到 12 个字，默认那个也得一样截，否则对不上 */
   var dp = ports.some(function (x) { return x.label === want; }) ? want : ports[0].label;
   function optNum(x, lo, hi) { x = Number(x); return (isFinite(x) && x >= lo && x <= hi) ? x : null; }
-  return { name: cleanStr(tidyName(o.name), MAX_NAME), zh: cleanStr(o.zh, MAX_NAME), per_100g: { kcal: Math.round(kcal), protein: pr, fat: ft, carb: cb },
+  return { name: cleanStr(tidyName(o.name), MAX_NAME), zh: cleanStr(o.zh, MAX_NAME), per_100g: c.per,
            portions: ports, default_portion: dp, note: String(o.note || "").slice(0, 120),
            pack_grams: optNum(o.pack_grams, 1, 5000), pack_kcal: optNum(o.pack_kcal, 1, 10000),
-           unread: ["kcal", "protein", "fat", "carb"].filter(function (k) { return !(o.read && o.read[k] === true); }),
+           unread: ["kcal", "protein", "fat", "carb"].filter(function (k) { return c.miss.indexOf(k) >= 0 || !(o.read && o.read[k] === true); }),
            search: String(o.search || "").replace(/\s+/g, " ").trim().slice(0, 120),
            barcode: /^\d{8,14}$/.test(String(o.barcode || "").replace(/\s/g, "")) ? String(o.barcode).replace(/\s/g, "") : null };
 }
@@ -74,16 +95,19 @@ export function aiParseMeal(txt) {
   var o = jsonIn(txt);
   if (!o || !Array.isArray(o.items)) return null;
   function num(x, lo, hi) { x = Number(x); return (isFinite(x) && x >= lo && x <= hi) ? x : null; }
-  var items = [];
+  var items = [], noG = [], noP = [];
   for (var i = 0; i < o.items.length && items.length < 8; i++) {
     var it = o.items[i];
-    if (!it || typeof it.name !== "string" || !it.per_100g) continue;
-    var g = num(it.grams, 1, 2000);
-    var kcal = num(it.per_100g.kcal, 0, 900);
-    if (g == null || kcal == null) continue;
-    function m(x) { var v = num(x, 0, 100); return v == null ? 0 : Math.round(v * 10) / 10; }
+    if (!it || typeof it.name !== "string" || !it.name.trim()) continue;
+    var g = num(it.grams, 1, 2000), c = completePer(it.per_100g);
+    if (!c) { c = { per: { kcal: 150, protein: 7, fat: 7, carb: 15 } }; noP.push(it.name); }   /* 没给数的不丢掉：按一般熟菜估，备注里说明 */
+    if (g == null) {   /* 克数没给：用它自己的份量档位，再没有按 100 g，不把这一样丢掉 */
+      var p0 = (Array.isArray(it.portions) ? it.portions : []).filter(function (p) { return p && num(p.grams, 1, 2000) != null; });
+      g = p0.length ? Number(p0[p0.length >> 1].grams) : 100;
+      noG.push(it.name);
+    }
     var item = { name: cleanStr(tidyName(it.name), MAX_NAME), zh: cleanStr(it.zh, MAX_NAME), grams: Math.round(g),
-      per_100g: { kcal: Math.round(kcal), protein: m(it.per_100g.protein), fat: m(it.per_100g.fat), carb: m(it.per_100g.carb) } };
+      per_100g: c.per };
     /* 份量档位（v2.2）：去重、按克数排，最多 4 个 */
     var seen = {};
     var ps = (Array.isArray(it.portions) ? it.portions : []).filter(function (p) {
@@ -96,7 +120,7 @@ export function aiParseMeal(txt) {
   }
   if (!items.length) return null;
   var note = String(o.note || "").slice(0, 160);
-  var mealWarns = [];
+  var mealWarns = [].concat(noG.length ? [noG.join("、") + " 的克数没认出来，按常见份量填的"] : [], noP.length ? [noP.join("、") + " 没给出热量，按一般熟菜估的"] : []);
   items.forEach(function (it) {
     var w = atwaterWarn(it.per_100g, it.name + " ");
     if (w) mealWarns.push(w);

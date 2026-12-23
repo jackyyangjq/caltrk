@@ -118,7 +118,7 @@ export const MOCK = {
   // What the one-key photo prompt returns: a classified wrapper around the two shapes above
   photo: (kind, extra = {}) => JSON.stringify({ kind, package: kind === "package" ? { ...JSON.parse(MOCK.label), ...extra } : null,
     items: kind === "meal" ? JSON.parse(MOCK.meal).items : [], note: "" }),
-  web: JSON.stringify({ found: true, matched_name: "Tesco Greek Style Natural Yogurt 500G",
+  web: JSON.stringify({ level: "official", matched_name: "Tesco Greek Style Natural Yogurt 500G",
     per_100g: { kcal: 120, protein: 5, fat: 9.6, carb: 3.9, fiber: 0 }, pack_grams: 500, source: "https://www.tesco.com/x" }),
   off: { status: 1, product: { code: "5057753936686", product_name: "Seeded Batch Loaf", brands: "Tesco",
     product_quantity: 800, product_quantity_unit: "g", serving_quantity: 44, nutrition_data_per: "100g",
