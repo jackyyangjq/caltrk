@@ -77,10 +77,15 @@ function webOpts(d) {
   return { unread: d.est.slice(), typed: K4.some(function (k) { return d.touched[k[0]] && d.est.indexOf(k[0]) < 0; }), extra: d.extra,
            pack_grams: d.pack_grams, pack_kcal: d.pack_kcal, grams: d.portions.map(function (p) { return p.grams; }), from: "标签上的数" };
 }
-/* 名字在查的时候改过：那次查的是另一样东西（按条形码查到的不算） */
-function renamed(d) { return !!d.touched.name && !!d.name && normName(d.name) !== normName(d.q.name); }
+/* 名字在查的时候改过：那次查的可能是另一样东西（按条形码查到的不算）。只是删短了、挪了顺序的还是同一样 */
+function renamed(d) {
+  if (!d.touched.name || !d.name || normName(d.name) === normName(d.q.name)) return false;
+  var had = words(d.q.name + " " + (d.q.search || ""));
+  return !words(d.name).every(function (w) { return had.indexOf(w) >= 0; });
+}
+function words(s) { return String(s || "").toLowerCase().replace(/['’]/g, "").split(/[^a-z0-9\u00c0-\u024f\u3400-\u9fff]+/).filter(function (w) { return w && !/^(and|with|in|of|the|a)$/.test(w); }); }
 function lookAgain(d) {
-  d.q = Object.assign({}, d.q, { name: d.name }, renamed(d) ? { search: "", zh: "" } : {});
+  d.q = Object.assign({}, d.q, { name: d.name }, renamed(d) ? { search: "", zh: "", was: d.q.was || d.q.search || d.q.name } : {});
   d.p = webLookup(d.q, d.via);
   return d.p;
 }
@@ -226,6 +231,7 @@ elSheet.addEventListener("input", function (ev) {
     d.touched[k] = 1;
     if (fine || t.value.trim() === "") delete d.over[k]; else d.over[k] = 1;
     t.classList.toggle("bad", !fine);
+    if (d.web && d.web.bad) { d.web.bad = !!atwaterWarn(d.per, "", d.extra); webRefresh(d.web, "draft"); }   /* 改对了就不再说「自己对不上」 */
     draftRefresh();
   }
 });

@@ -83,6 +83,31 @@ const cases = {
     done(SITE); await p.waitForTimeout(100); await p.checked();
     if (seen.length !== 2 || await nums(p) !== "216/6/9/24.2") fail("rename: " + seen.length + " " + await nums(p) + await box(p));
   },
+  async "a shortened name is still the same product"() {
+    const [p, done, seen] = await held("shorter", LABEL);
+    await p.fill("#in-dname", "Crispy Slices"); await p.locator("#in-dgrams").focus(); done(SITE); await p.checked();
+    if (seen.length !== 1 || await nums(p) !== "216/3.4/11/24.2") fail("shorter: " + seen.length + " " + await nums(p));
+  },
+  async "checking again keeps what he switched back to, and a filled number survives switching there and back"() {
+    const est = web(per(300, 9, 12, 38), { level: "estimate", source: null });
+    let p = await open("again", { reply: s => isWeb(s) ? est : pack(per(270, 7.6, 18, 45.5)) });
+    await p.shoot(); await p.checked(); await p.act("web-use"); await p.act("draft-save");
+    await show(p, (await last(p, UF)).id, "crispy slices"); await p.act("web-back"); await p.act("web-again"); await settle(p); await p.checked();
+    if (!/270 kcal/.test(await p.txt("#sheet .meta"))) fail("again: " + await p.txt("#sheet .meta") + await box(p));
+    p = await open("part", { reply: s => isWeb(s) ? web(per(330, 8.1, 13, 43.9)) : pack(per(290, 7.6, null, 45.5), { read: { ...ALL, fat: false } }) });
+    await p.shoot(); await p.checked(); await p.act("draft-save");
+    await show(p, (await last(p, UF)).id, "crispy slices"); await p.act("web-use"); await p.act("web-back");
+    if (!/290 kcal · 蛋白 7.6 · 脂肪 13 /.test(await p.txt("#sheet .meta"))) fail("part: " + await p.txt("#sheet .meta"));
+  },
+  async "the box never says the numbers clash when they add up"() {
+    const est = web(per(356, 10, 2, 67), { level: "estimate", source: null });
+    let p = await open("bran", { reply: s => isWeb(s) ? est : pack(per(334, 14, 3.5, 48)) });
+    await p.shoot(); await p.checked(); if (/对不上/.test(await box(p))) fail("bran: " + await box(p));
+    p = await open("fixed", { reply: s => isWeb(s) ? est : pack(per(270, 7.6, 0.2, 35)) });
+    await p.shoot(); await p.checked(); if (!/对不上/.test(await box(p))) fail("fixed: no offer " + await box(p));
+    await p.fill('[data-dper="fat"]', "11"); if (/对不上/.test(await box(p))) fail("fixed: still " + await box(p));
+    await p.act("draft-save"); if ((await p.get(SET)).web[(await last(p, UF)).id].bad) fail("fixed: saved as clashing");
+  },
   async "typed after the check, then switched there and back"() {
     const p = await open("after", { reply: s => isWeb(s) ? web(per(330, 8.1, null, 43.9)) : pack(per(270, 7.6, 5.7, 45.5)) });
     await p.shoot(); await p.checked(); await p.fill('[data-dper="fat"]', "13"); await p.act("web-use");
@@ -107,7 +132,7 @@ const cases = {
   async "text split without AI: names, counts and exact matches"() {
     const p = await open("split", { foods: [food("uf-c", "Tzatziki Wrap", 224, { aka: "黄瓜酱鸡肉卷" })], reply: () => null });
     const total = async t => { await p.fill("#in-search", ""); await p.say(t); const n = Number((await p.txt("#meal-total")).match(/(\d+) kcal/)[1]); await p.shut(); return n; };
-    for (const [t, lo, hi] of [["三文鱼", 150, 450], ["五花肉", 200, 900], ["10个饺子", 200, 600], ["两个鸡蛋", 110, 200], ["黄瓜", 5, 60], ["grapes", 30, 160], ["200克鸡胸肉", 200, 400]]) {
+    for (const [t, lo, hi] of [["三文鱼", 150, 450], ["五花肉", 200, 900], ["10个饺子", 200, 600], ["5个鸡块", 150, 350], ["10颗杏仁", 40, 120], ["半只北京烤鸭", 500, 1300], ["两个鸡蛋", 110, 200], ["黄瓜", 5, 60], ["grapes", 30, 160], ["200克鸡胸肉", 200, 400]]) {
       const n = await total(t); if (n < lo || n > hi) fail("split: " + t + " → " + n + " kcal");
     }
   },

@@ -81,7 +81,8 @@ describe("judgeWeb (check against the shop's own page)", () => {
   });
   it("a common factor alone proves nothing: dry vs cooked, or the site's own per-serving column", () => {
     const pasta = per(350, 12, 2.2, 70), cooked = web(per(150, 5.1, 1, 30), { fiber: 0 });
-    expect(judgeWeb(pasta, cooked)).toMatchObject({ state: "diff", fields: [], per: pasta });
+    for (const o of [{}, { pack_grams: 500 }, { grams: [250] }]) expect(judgeWeb(pasta, { ...cooked, pack: 500 }, o)).toMatchObject({ state: "diff", fields: [], per: pasta });
+    expect(judgeWeb(per(351, 8.5, 0.9, 77), web(per(140, 3.4, 0.4, 30.6), { fiber: 0, portion: 180 }), { pack_grams: 250 }).state).toBe("diff");
     const cereal = per(375, 11, 8, 60), serving = web(per(150, 4.4, 3.2, 24), { fiber: 0, portion: 40 });
     expect(judgeWeb(cereal, serving)).toMatchObject({ state: "diff", per: cereal });
     expect(judgeWeb(cereal, serving, { crowd: true })).toMatchObject({ state: "diff", per: cereal });
@@ -138,8 +139,12 @@ describe("judgeWeb (check against the shop's own page)", () => {
     const b = judgeWeb(per(216, 8, 10, 32), web(per(317, 5, 16.2, 35.6), { level: "database" }), { unread: three });
     expect(b.per.kcal).toBe(216); expect(Math.abs(sum(b.per) - 210)).toBeLessThan(6);
     const only = web(per(42, 2.1, 1.6, 4.7), { level: "database", miss: three });
-    expect(judgeWeb(per(250, 8, 10, 32), only, { unread: ["kcal", ...three] })).toMatchObject({ state: "filled", fields: ["kcal"], per: per(42, 2.1, 1.6, 4.7) });
+    expect(judgeWeb(per(250, 8, 10, 32), only, { unread: ["kcal", ...three] })).toMatchObject({ state: "filled", fields: ["kcal"], per: per(42, 1.3, 1.7, 5.4) });
     expect(fitPer(per(83, 0, 0, 0), three, per(85, 0.1, 0, 2.6))).toEqual(per(83, 0.1, 0, 2.5));   // wine: the energy is in the alcohol
+    // the page gives only kcal: the rest keeps the shape of what we had
+    const kc = k => web(per(k, 5, 4, 12), { fiber: 0, miss: three });
+    expect(judgeWeb(per(110, 23, 1.5, 0), kc(108), { unread: ["kcal", ...three] }).per).toEqual(per(108, 22.6, 1.5, 0));
+    expect(judgeWeb(per(85, 0.1, 0, 2.6), kc(83), { unread: ["kcal", ...three] }).per).toEqual(per(83, 0.1, 0, 2.5));
   });
   it("keeps the numbers when nothing came back", () => {
     expect(judgeWeb(slices, null)).toMatchObject({ state: "none", per: slices });

@@ -1,6 +1,6 @@
 import { AI_EFFORT, AI_MODEL, Anthropic, aiReady, aiRequest, caRequest, routed } from "./ai.js";
 import { CA_SEARCH_MODEL } from "./lib/chatanywhere.js";
-import { K4, badRead, judgeWeb, restate } from "./lib/checks.js";
+import { K4, atwaterWarn, judgeWeb, restate, webNums } from "./lib/checks.js";
 import { aiErrText } from "./lib/claude.js";
 import { OFF_FIELDS, completePer, offToSpec, webParse } from "./lib/parse.js";
 import { esc, todayStr } from "./lib/util.js";
@@ -54,7 +54,7 @@ export function webFromBarcode(code) {
    不把手上的热量告诉它：要的是一份独立查来的数，免得它照抄 */
 function webFromSearch(q, via) {
   var text = [q.search || q.name ? "商品：" + (q.search || q.name) : "", q.name && q.search ? "名称：" + q.name : "", q.zh ? "中文名：" + q.zh : "",
-    q.pack_grams ? "规格：" + q.pack_grams + "g" : "", q.barcode ? "条形码：" + q.barcode : ""].filter(Boolean).join("\n");
+    q.pack_grams ? "规格：" + q.pack_grams + "g" : "", q.was ? "照片上原来认出的（可能认错了，以上面的名字为准）：" + q.was : "", q.barcode ? "条形码：" + q.barcode : ""].filter(Boolean).join("\n");
   function viaCA() { return caRequest(CA_SEARCH_MODEL, AI_SYS_WEB, text, AI_WEB_TIMEOUT_MS); }
   return (via === "ca" ? viaCA() : routed(function () {
     return aiRequest(AI_MODEL, AI_SYS_WEB, text, { tools: AI_WEB_TOOLS, effort: AI_EFFORT.web, timeout: AI_WEB_TIMEOUT_MS, retry: false });
@@ -77,9 +77,9 @@ export function webJudge(per, r, o) {
   var w = r.w, base = {}, est = o.unread || [];
   K4.forEach(function (k) { base[k] = per[k]; });
   var j = judgeWeb(base, w, o);
-  return { st: j.state, lv: w ? w.level : null, url: w ? w.url : "", host: w ? w.host : "", name: w ? w.name : "", off: w ? w.per_100g : null, miss: w ? w.miss : [],
+  return { st: j.state, lv: w ? w.level : null, url: w ? w.url : "", host: w ? w.host : "", name: w ? w.name : "", off: w ? webNums(w, base) : null, miss: w ? w.miss : [],
            base: base, now: j.per, on: j.fields.length > 0, fields: j.fields, why: j.why, err: r.err, from: o.typed ? "你填的数" : o.from || "标签上的数", d: todayStr(),
-           est: est, bad: j.state === "unverified" && badRead(base, o.extra) };
+           est: est, bad: j.state === "unverified" && !!atwaterWarn(base, "", o.extra) };
 }
 /* 现在用的这套数里，哪几个是估的（标签和网页上都没有） */
 export function webEst(w) {
@@ -174,7 +174,8 @@ export function checkStored(id, job) {
     delete CHECKING[id];
     var g = foodById(id);
     if (!g) return;
-    var w = webJudge(g.per_100g, r, job ? job.o : { from: "存着的数" }), said = "";
+    var old = webCheckOf(id), w = webJudge(g.per_100g, r, job ? job.o : { from: "存着的数", extra: { fiber: g.per_100g.fiber } }), said = "";
+    if (old && old.inside) w.inside = true;   /* 存着的那份已经是换过的数，现在用的是盖上去的原来的数 */
     if (job && w.on) {   /* 读错的换掉，没读到的（原来只是估的）补上 */
       setWebCheck(id, w);
       recalcEntries(id);
@@ -194,6 +195,13 @@ export function checkStored(id, job) {
 export function storedSwitch(id, on) {
   var w = webCheckOf(id);
   if (!w || !w.off) return;
+  if (on && w.on) {   /* 已经补过没看清的那几个，再全部换：用回来时回到补好的样子，不是补之前估的 */
+    var cur = foodById(id).per_100g;
+    w.est = webEst(w);
+    w.base = {};
+    K4.forEach(function (k) { w.base[k] = cur[k]; });
+    w.inside = true;
+  }
   webSwitch(w, on);
   w.past = true;
   setWebCheck(id, w);

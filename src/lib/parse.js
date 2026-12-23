@@ -65,7 +65,8 @@ export function aiParseFood(txt) {
   if (!o || typeof o.name !== "string" || !(o.name.trim() || o.per_100g)) return null;
   var raw = Object.assign({}, o.per_100g), abv = Number(o.alcohol), alc = abv > 0 && abv <= 80 ? Math.round(abv * 7.9) / 10 : 0;   /* 酒精度 % → 每 100 ml 的克数 */
   /* 没读到的数它有时填 0：当成没有，按剩下的热量估。认出了是什么、热量也明说是 0 的（零度可乐、水）不算 */
-  var zero = o.name.trim() && raw.kcal != null && raw.kcal !== "" && Number(raw.kcal) >= 0 && Number(raw.kcal) <= 5;
+  var zero = o.name.trim() && raw.kcal != null && raw.kcal !== "" && Number(raw.kcal) >= 0 && Number(raw.kcal) <= 5 &&
+    4 * (Number(raw.protein) || 0) + 9 * (Number(raw.fat) || 0) + 4 * (Number(raw.carb) || 0) <= 10;
   if (!zero) ["kcal", "protein", "fat", "carb"].forEach(function (k) { if (!(o.read && o.read[k] === true) && !(Number(raw[k]) > 0)) raw[k] = null; });
   var got = completePer(raw, alc), c = got || { per: { kcal: 0, protein: 0, fat: 0, carb: 0 }, miss: ["kcal", "protein", "fat", "carb"] };   /* 一个数都没有：先占位，后面按名字去查 */
   var ports = Array.isArray(o.portions) ? o.portions.filter(function (x) {

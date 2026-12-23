@@ -29,6 +29,16 @@ describe("gramsFor", () => {
     expect(gramsFor(egg, { n: 2, u: "个" })).toBe(100);
     expect(gramsFor(food(["整包 2 个（熟）", 274]), { n: 1, u: "个" })).toBe(137);
   });
+  it("reads fractions, and lets loose counting words match", () => {
+    expect(gramsFor(food(["1/4 只（净肉）", 150]), { n: 0.5, u: "只" })).toBe(300);
+    expect(gramsFor(food(["1/4 罐", 85]), { n: 1, u: "罐" })).toBe(340);
+    const nugget = food(["6 块", 96], ["1 块", 16]), almond = food(["一小把", 28], ["10 粒", 12]);
+    expect(gramsFor(nugget, { n: 5, u: "个" })).toBe(80);
+    expect(gramsFor(almond, { n: 10, u: "颗" })).toBe(12);
+    expect(gramsFor(egg, { n: 2, u: "颗" })).toBe(100);
+    expect(gramsFor(food(["一份 80g", 80]), { n: 6, u: "颗" })).toBe(80);
+    expect(gramsFor(food(["整个", 331], ["1 片", 55]), { n: 2, u: "块" })).toBe(662);   // 块 is not loose: no guess from slices
+  });
   it("falls back to whole default portions", () => {
     expect(gramsFor(dumpling, {})).toBe(200);
     expect(gramsFor(rice, { n: 2, u: "碗" })).toBe(360);

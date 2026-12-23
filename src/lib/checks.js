@@ -90,6 +90,8 @@ export function fitPer(per, unread, src) {
   lost.forEach(function (k) { out[k] = Math.min(100, Math.round(src[k] * r * f * 10) / 10); });
   return out;
 }
+/* 网页上的四个数；没写的那几个按手上的数的比例估（鸡胸还是高蛋白，酒的热量还在酒精里），不用一个固定比例 */
+export function webNums(w, per) { return w.miss && w.miss.length ? fitPer(w.per_100g, w.miss, per) : w.per_100g; }
 /* per：手上的数。o：unread 没读到、是估的字段；typed 有他亲手填的数；crowd 是网友录入的（扫码），不是标签；
    extra 已知的纤维、糖醇、酒精；pack_grams / pack_kcal 标签上的整包；grams 标签上的各种份量。
    返回 { state, fields: 用网页上的数换掉的字段, per: 换完的四个数, why }。state：
@@ -100,7 +102,7 @@ export function judgeWeb(per, w, o) {
   o = o || {};
   var unread = o.unread || [], out = { state: "none", fields: [], per: Object.assign({}, per), why: "" };
   if (!w) return out;
-  var off = w.per_100g, miss = w.miss || [], have = K4.filter(function (k) { return miss.indexOf(k) < 0; });
+  var off = webNums(w, per), miss = w.miss || [], have = K4.filter(function (k) { return miss.indexOf(k) < 0; });
   function done(state, fields, p, why) { out.state = state; out.fields = fields; if (p) out.per = p; out.why = why || ""; return out; }
   function all(why) { return done("used", K4.slice(), Object.assign({}, per, off), why); }
   if (w.level === "estimate") return unread.length ? done("est", unread.slice(), fitPer(per, unread, off)) : done("unverified", []);
@@ -122,9 +124,10 @@ export function judgeWeb(per, w, o) {
     if (official) {
       if (o.crowd) return all("扫码查到的是网友录入的，和官网不一样");
       if (unread.indexOf("kcal") < 0 && o.pack_kcal > 0 && !packOk(per, o) && packOk(off, o)) return all("原来的数和整包热量对不上，官网的对得上");
-      /* 倍数正好是某一份的克数，才认定是标签读串了列（干面和煮熟的面也会整齐地差一个倍数） */
+      /* 倍数正好是某一份的克数，才认定是标签读串了列。干的主食除外：干面 350、煮熟 150 也整齐地差一个倍数，碰上 250 g 的包装就分不清 */
+      var dry = r > 1 && per.carb >= 55 && per.protein + per.fat + per.carb <= 102;
       var sizes = [by, w.pack, w.pack / 2, o.pack_grams, o.pack_grams / 2].concat(o.grams || []);
-      if (r && !unread.length && !packOk(per, o) && sizes.some(function (g) { return g > 0 && Math.abs(g - 100) > 8 && Math.abs(r * 100 / g - 1) <= 0.08; })) return all("原来的数像是「每份」那一列，不是每 100 克");
+      if (r && !dry && !unread.length && !packOk(per, o) && sizes.some(function (g) { return g > 0 && Math.abs(g - 100) > 8 && Math.abs(r * 100 / g - 1) <= 0.05; })) return all("原来的数像是「每份」那一列，不是每 100 克");
       if (fill.length && badRead(mix, x)) return all("读到的数和官网对不上");
       if (r && !unread.length && !packOk(per, o)) return done("diff", [], null, "四个数整齐地差 " + Math.round(Math.max(r, 1 / r) * 10) / 10 + " 倍，可能有一边是「每份」那一列，或者一边是生的、一边是做熟的");
     }
@@ -146,6 +149,7 @@ export function restate(w, per) {
   K4.forEach(function (k) { cur[k] = per[k]; });
   if (K4.every(function (k) { return cur[k] === was[k]; })) return o;
   o.est = (w.est || []).filter(function (k) { return cur[k] === was[k]; });
+  if (o.bad) o.bad = !!atwaterWarn(cur, "");
   o.base = cur; o.now = cur; o.on = false; o.fields = []; o.why = ""; o.from = "你填的数"; delete o.picked;
   o.st = w.lv === "estimate" ? "unverified" : samePer(cur, w.off, K4.filter(function (k) { return (w.miss || []).indexOf(k) < 0; })) ? "same" : "diff";
   return o;
