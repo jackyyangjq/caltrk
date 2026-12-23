@@ -47,7 +47,7 @@ export function renderLibrary() {
   if (zh) h += '<div class="zhbar"><span>还有 ' + zh + ' 个名字带中文</span><button class="btn" data-act="ai-rename">' + icon("spark") + ' 让 AI 改成英文' + (zh > RENAME_BATCH ? "（先改 " + RENAME_BATCH + " 个）" : "") + '</button></div>';
   h += sec(q ? "吃过的" : "最近 " + LIB_RECENT_DAYS + " 天吃过", eaten) + sec("新存的，还没吃过", fresh);
   if (rest.length) {
-    if (!q) h += '<button class="more-btn" data-act="lib-all">' + (libAll ? "收起很久没吃的" : "很久没吃的 " + rest.length + " 样") + '</button>';
+    if (!q) h += '<button class="more-btn" data-act="lib-all">' + (libAll ? "收起" : "其余 " + rest.length + " 样（很久没吃，或没吃过）") + '</button>';
     if (q || libAll) h += sec("我的食物", rest.filter(function (f) { return mineIds[f.id]; })) + sec("内置食物库", rest.filter(function (f) { return !mineIds[f.id]; }));
   }
   /* 通用食物库只在搜索时列出（约 500 条，平时不占地方） */

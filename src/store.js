@@ -126,7 +126,14 @@ export function entryName(e) {
   var f = foodById(e.food_id);
   return f ? f.name : rawName(e.name || e.name_raw || "旧记录");
 }
-export function allFoodsRaw() { return FOOD_LIBRARY.map(named).concat(USER_FOODS.map(ufView)); }
+export function allFoodsRaw() {
+  /* 并掉的重复条目，原来的名字转给留下的那条，用老名字照样搜得到 */
+  var old = {};
+  USER_FOODS.forEach(function (f) { var to = UF_SAME_AS[f.id]; if (to) (old[to] || (old[to] = [])).push(f.name); });
+  return FOOD_LIBRARY.map(named).concat(USER_FOODS.map(ufView)).map(function (f) {
+    return old[f.id] ? withAka(Object.assign({}, f), old[f.id]) : f;
+  });
+}
 /* 搜索、快速记录、食物库都用这个：与正式条目重复的个人条目只留正式那一条 */
 export function allFoods() { return allFoodsRaw().filter(function (f) { return !UF_SAME_AS[f.id]; }); }
 

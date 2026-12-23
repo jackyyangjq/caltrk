@@ -211,11 +211,13 @@ export function openScanFailSheet(why) {
 }
 
 /* ── 查询：先本地，再 Open Food Facts ── */
+/* 并掉的重复条目换成留下的那条；留下的那条被他删了，就用手上这条，不能给一个打不开的 id */
+function kept(id) { var to = UF_SAME_AS[id]; return to && foodById(to) ? to : id; }
 export function barcodeLocal(code) {
   var map = DB.settings.barcode_map || {};
-  if (map[code] && foodById(map[code])) return UF_SAME_AS[map[code]] || map[code];
+  if (map[code] && foodById(map[code])) return kept(map[code]);
   for (var i = USER_FOODS.length - 1; i >= 0; i--) {
-    if (USER_FOODS[i].barcode === code) return UF_SAME_AS[USER_FOODS[i].id] || USER_FOODS[i].id;
+    if (USER_FOODS[i].barcode === code) return kept(USER_FOODS[i].id);
   }
   for (var j = 0; j < FOOD_LIBRARY.length; j++) {
     var b = FOOD_LIBRARY[j].barcodes;   /* 正式条目可选字段：同一商品不同包装可能有几个码 */
@@ -286,7 +288,7 @@ export function openScanResultSheet(spec) {
       '<div id="scan-warn"></div>' +
       (sug ? '<div class="mod-title" style="margin:4px 0 0">你可能已经存过它</div>' + sug : '') +
       '<button class="btn solid" data-act="scan-save">存进我的食物 → 选份量</button>' +
-      (aiReady() ? '<button class="btn" data-act="scan-ai-label">' + icon("camera") + ' 数据不对：拍成分表，让 AI 认</button>' : '') +
+      (aiReady() ? '<button class="btn" data-act="scan-ai-label" data-rejected="1">' + icon("camera") + ' 数据不对：拍成分表，让 AI 认</button>' : '') +
     '</div>');
   scanWarnRefresh();
 }

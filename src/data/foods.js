@@ -261,6 +261,9 @@ export var UF_SAME_AS = {
   "uf-mw2im8o9": "uf-mwj9m42n"
 };
 export var UF_FIX = {
+  "uf-mu79dwwl": { per_100g: { kcal: 407, protein: 7.1, fat: 19.5, carb: 50.6 },
+    note: "标签实读：每 100 克 1702 千焦（约 407 千卡），蛋白质 7.1 g，脂肪 19.5 g，碳水化合物 50.6 g；整包 130 克，其中面饼约 90 克。",
+    why: "碳水读错了一位：存的是 60.6，另外两次拍的都是 50.6，只有 50.6 和标签上的 1702 千焦对得上。热量没变。" },
   "uf-mu79a2v8": { portions: [{ label: "半包（熟）", grams: 92 }, { label: "整包", grams: 230 }], default_portion: "半包（熟）",
     why: "份量名存的时候被截断成「1/2 包（每份，烹饪后」，已改；克数和每 100 克的数没动。" },
   "uf-mtizeexx": { name: "Grissini 意式细面包棒",

@@ -1,8 +1,8 @@
-import { aiBusy, aiRunPhotos, aiShot, setAiShot } from "./ai.js";
+import { aiBusy, aiRunPhotos, setAiShot } from "./ai.js";
 import { atwaterWarn } from "./lib/checks.js";
-import { MAX_G, MAX_NAME, esc, newId, normName, todayStr } from "./lib/util.js";
+import { MAX_G, MAX_NAME, dayLabel, esc, newId, normName, todayStr } from "./lib/util.js";
 import { suggestHtml } from "./scan.js";
-import { addEntry, buildEntry, closeSheet, elSheet, openPortionSheet, openSheet, showInfoToast, showUndoToast, showUndoToastMulti } from "./sheets.js";
+import { addEntry, buildEntry, closeSheet, elSheet, openPortionSheet, openSheet, showInfoToast, showUndoToast, showUndoToastMulti, tsNote } from "./sheets.js";
 import { entryTs, setFlash } from "./state.js";
 import { DB, K, UF_KEY, USER_FOODS, allFoods, foodById, persist, ufView } from "./store.js";
 import { clearSearch, renderAiMod, renderToday } from "./views/today.js";
@@ -35,19 +35,23 @@ export function dropDrafts() { FOOD_DRAFT = null; MEAL_DRAFT = null; }
 export function pendingHtml() {
   var d = FOOD_DRAFT || MEAL_DRAFT;
   if (!d) return "";
+  var day = d.ts && d.ts.slice(0, 10) !== todayStr() ? dayLabel(d.ts.slice(0, 10)) + " " : "";
   var nm = FOOD_DRAFT ? (d.name || "没有名字的食物") : d.items.map(function (x) { return x.name; }).join("、");
-  return '<div class="pend"><button class="pend-go" data-act="ai-resume"><span class="k">还没存</span><span class="t">' + esc(nm) + '</span><span class="lnk">接着弄</span></button>' +
+  return '<div class="pend"><button class="pend-go" data-act="ai-resume"><span class="k">还没存</span><span class="t">' + day + esc(nm) + '</span><span class="lnk">接着弄</span></button>' +
     '<button class="pend-x" data-act="ai-discard" aria-label="不要这个识别结果">✕</button></div>';
 }
 export function aiResume() { if (FOOD_DRAFT) drawFoodDraft(); else if (MEAL_DRAFT) openMealSheet(MEAL_DRAFT); }
 
+/* 他改了名字，AI 给的中文名就不是这样东西的了：不拿它去匹配，也不存成别名 */
+function zhOf(d) { return d.zh && normName(d.name) === normName(d.name0) ? d.zh : ""; }
+
 /* ── 包装食品 ── */
-export function openFoodDraft(spec, warns, oks, barcode) {
+export function openFoodDraft(spec, warns, oks, barcode, shot) {
   MEAL_DRAFT = null;
   var filled = spec.filled || [], i = spec.portions.findIndex(function (p) { return p.label === spec.default_portion; });
   FOOD_DRAFT = {
-    shot: aiShot,
-    name: spec.name, zh: spec.zh || "", per: Object.assign({}, spec.per_100g), read: Object.assign({}, spec.per_100g),
+    shot: shot, ts: shot.ts,
+    name: spec.name, name0: spec.name, zh: spec.zh || "", per: Object.assign({}, spec.per_100g), read: Object.assign({}, spec.per_100g),
     est: spec.unread.filter(function (k) { return filled.indexOf(k) < 0; }),   /* 没读到、网上也没补上的：是 AI 估的 */
     portions: spec.portions, sel: Math.max(0, i), grams: null,
     /* 「热量和碳蛋脂对不上」改了数会变，面板里现算，不留旧的那句 */
@@ -72,7 +76,7 @@ function drawFoodDraft() {
   var sug = suggestHtml(d.name, d.read, "draft-use-food");
   openSheet(
     '<div class="sheet-h">' + kindHead("package", d.shot) + '</div>' +
-    '<div class="sheet-b scrolly">' +
+    '<div class="sheet-b scrolly">' + tsNote(d.ts) +
       '<input class="s-name" id="in-dname" value="' + esc(d.name) + '" placeholder="这是什么（英文名）" aria-label="名称" maxlength="' + MAX_NAME + '">' +
       '<div class="hint">每 100 g 的数，可以改：</div><div class="sgrid">' + grid + '</div>' +
       '<div id="draft-warn"></div>' +
@@ -140,16 +144,21 @@ export function draftSave(log) {
   var note = "AI 识别：" + [d.note].concat(d.oks).filter(Boolean).join("；") + (edited ? "；数值手动改过" : "") + (w.length ? "；⚠ " + w.join("；") : "");
   var f = { id: "uf-" + Date.now().toString(36), name: d.name, per_100g: d.per, portions: d.portions, default_portion: d.portions[d.sel].label,
             confidence: "low", note: note.slice(0, 300), added: todayStr() };
-  if (d.zh && d.zh !== d.name) f.aka = d.zh;       /* 中文名只用来搜索 */
+  if (zhOf(d) && d.zh !== d.name) f.aka = d.zh;    /* 中文名只用来搜索 */
   if (d.barcode) f.barcode = d.barcode;            /* 下次扫同一个码直接出这条 */
   USER_FOODS.push(f);
   persist(UF_KEY, USER_FOODS);
+  /* 这个码以前点「用这条」关联过别的食物：解除，否则下次扫还是出旧的那条 */
+  if (d.barcode && DB.settings.barcode_map && DB.settings.barcode_map[d.barcode]) {
+    delete DB.settings.barcode_map[d.barcode];
+    persist(K.settings, DB.settings);
+  }
   var label = d.grams == null ? d.portions[d.sel].label : g + " g";
   dropDrafts();
-  if (log) { var e = addEntry(f.id, label, g, null); if (e) showUndoToast(e); return; }
+  if (log) { var e = addEntry(f.id, label, g, null, d.ts); if (e) showUndoToast(e); return; }
   closeSheet();
   renderToday();
-  showInfoToast("已存进我的食物：" + f.name, { label: "记一条", run: function () { openPortionSheet(f.id, null); } });
+  showInfoToast("已存进我的食物：" + f.name, { label: "记一条", run: function () { openPortionSheet(f.id, null, 0, d.ts); } });
 }
 /* 结果和库里某条是同一样：用库里那条（照片里有条形码就一并记上，下次扫直接出） */
 export function draftUseFood(foodId) {
@@ -162,7 +171,7 @@ export function draftUseFood(foodId) {
   }
   dropDrafts();
   renderAiMod();
-  openPortionSheet(foodId, null);
+  openPortionSheet(foodId, null, 0, d.ts);
 }
 
 /* ── 一餐 ── */
@@ -173,24 +182,37 @@ export function textFoodPortions(it, g) {
   if (!hit) { hit = { label: "一份 " + g + "g", grams: g }; ps = [hit].concat(ps.slice(0, 2)); }
   return { portions: ps, def: hit.label };
 }
-/* 同名的直接用库里那条：英文名对上，或中文名是它的别名都算 */
-export function textFoodFor(it, mealNote) {
-  var keys = [normName(it.name), normName(it.zh)].filter(Boolean);
-  var hit = allFoods().filter(function (f) {
-    return [f.name].concat(String(f.aka || "").split("|")).some(function (x) { return x && keys.indexOf(normName(x)) >= 0; });
-  })[0];
-  if (hit) return { food: hit, created: false };
+/* 他存过的同一样东西：先找英文名一样的，没有再看别名（中文名）；没有给 null。
+   面板打开、改名字时就找好（markMine），显示的和存进去的才是同一套数 */
+export function mineFor(it) {
+  var nm = normName(it.name), keys = [nm, normName(zhOf(it))].filter(Boolean), all = allFoods();
+  if (!nm) return null;
+  return all.find(function (f) { return normName(f.name) === nm; }) ||
+    all.find(function (f) { return String(f.aka || "").split("|").some(function (x) { return x && keys.indexOf(normName(x)) >= 0; }); }) || null;
+}
+/* 文字、语音估的才对照「我的食物」；照片估的只进流水，用 AI 自己的数 */
+function markMine(meal, it) { it.mine = meal.src === "text" ? mineFor(it) : null; }
+function mineHint(it) { return it.mine ? "用你存过的：" + it.mine.name + " · " + it.mine.per_100g.kcal + " kcal /100g" : ""; }
+/* 名字改了（main.js 的输入事件）：重新对照，这一行和总数跟着变，输入框不重画 */
+export function mealRename(i, v) {
+  var it = MEAL_DRAFT && MEAL_DRAFT.items[i];
+  if (!it) return;
+  it.name = v;
+  markMine(MEAL_DRAFT, it);
+  mealRecalc();
+}
+export function newTextFood(it, mealNote) {
   var g = Math.round(it.grams), tp = textFoodPortions(it, g);
   var f = { id: "uf-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
             name: it.name, per_100g: it.per_100g,
             portions: tp.portions, default_portion: tp.def,
             confidence: "low", added: todayStr(), src: "text",
             note: ("AI 文字估算：" + (mealNote || "数值按同类食物常见值估算")).slice(0, 300) };
-  if (it.zh && it.zh !== it.name) f.aka = it.zh;
+  if (zhOf(it) && it.zh !== it.name) f.aka = it.zh;
   USER_FOODS.push(f);
-  return { food: ufView(f), created: true };
+  return ufView(f);
 }
-export function mealItemKcal(it) { return it.grams > 0 ? Math.round(it.per_100g.kcal * it.grams / 100) : 0; }
+export function mealItemKcal(it) { return it.grams > 0 ? Math.round((it.mine || it).per_100g.kcal * Math.round(it.grams) / 100) : 0; }
 export function mealTotal() {
   return MEAL_DRAFT ? MEAL_DRAFT.items.reduce(function (a, it) { return a + mealItemKcal(it); }, 0) : 0;
 }
@@ -220,18 +242,19 @@ export function mealDel(i) {
 export function openMealSheet(meal) {
   FOOD_DRAFT = null;
   MEAL_DRAFT = meal;
+  meal.items.forEach(function (it) { if (it.name0 == null) it.name0 = it.name; markMine(meal, it); });
   /* 名字独占一行：英文名长，和克数挤一行会看不全 */
   var rows = meal.items.map(function (it, i) {
     return '<div class="mitem"><div class="mrow">' +
       '<input class="m-name" data-mname="' + i + '" value="' + esc(it.name) + '" aria-label="名称" maxlength="' + MAX_NAME + '">' +
       '<button class="m-x" data-act="meal-del" data-i="' + i + '" aria-label="删除此项">✕</button></div>' +
-      mealPortionChips(it, i) +
+      '<div class="m-mine" id="mm-' + i + '">' + esc(mineHint(it)) + '</div>' + mealPortionChips(it, i) +
       '<div class="mrow"><input class="m-g" data-mg="' + i + '" type="number" inputmode="decimal" min="1" max="' + MAX_G + '" value="' + (it.grams || "") + '" aria-label="克数"><span class="u">g</span>' +
       '<span class="m-k"><b id="mk-' + i + '">' + mealItemKcal(it) + '</b> kcal</span></div></div>';
   }).join("");
   openSheet(
     '<div class="sheet-h">' + (meal.src === "photo" ? kindHead("meal", meal.shot) : '<div class="nm">AI 估算，核对后再记</div>') + '</div>' +
-    '<div class="sheet-b scrolly">' +
+    '<div class="sheet-b scrolly">' + tsNote(meal.ts) +
       (meal.heard ? '<div class="note">听到的是：「' + esc(meal.heard) + '」</div>' : '') + rows +
       '<button class="btn solid" data-act="meal-confirm" id="meal-total">' + mealBtnText() + '</button>' +
       (meal.note ? '<div class="note">AI 备注：' + esc(meal.note) + '</div>' : '') +
@@ -242,6 +265,8 @@ export function mealRecalc() {
   MEAL_DRAFT.items.forEach(function (it, i) {
     var el = document.getElementById("mk-" + i);
     if (el) el.textContent = mealItemKcal(it);
+    var mm = document.getElementById("mm-" + i);
+    if (mm) mm.textContent = mineHint(it);
     var mp = document.getElementById("mp-" + i);
     if (mp) mp.querySelectorAll(".mp").forEach(function (b) { b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-g")) === it.grams)); });
   });
@@ -251,20 +276,31 @@ export function mealRecalc() {
 /* 确认：文字和语音估算的每样都进「我的食物」（同名的用现成那条）；照片估的只进流水 */
 export function mealConfirm() {
   if (!MEAL_DRAFT) return;
-  var items = MEAL_DRAFT.items.filter(function (it) { return it.grams > 0 && it.name.trim(); });
-  var fromText = MEAL_DRAFT.src === "text", note = MEAL_DRAFT.note, made = [], ufAdded = 0;
+  /* 有一项没名字或没克数：标红停下，不悄悄丢掉它 */
+  var bad = null;
+  MEAL_DRAFT.items.forEach(function (it, i) {
+    [["mname", !it.name.trim()], ["mg", !(it.grams > 0)]].forEach(function (x) {
+      var inp = document.querySelector("[data-" + x[0] + '="' + i + '"]');
+      if (inp && x[1]) { inp.classList.add("bad"); bad = bad || inp; }
+    });
+  });
+  if (bad) { bad.focus(); return; }
+  var items = MEAL_DRAFT.items, ts = MEAL_DRAFT.ts;
+  var fromText = MEAL_DRAFT.src === "text", note = MEAL_DRAFT.note, made = [], fresh = [], ufAdded = 0;
   dropDrafts();
-  if (!items.length) { closeSheet(); renderAiMod(); return; }
   items.forEach(function (it) {
     var g = Math.round(it.grams), e;
     if (fromText) {
-      var tf = textFoodFor(it, note);
-      if (tf.created) ufAdded++;
-      e = buildEntry(tf.food, g + " g", g);
+      var food = it.mine;
+      if (!food) {   /* 一餐里同名同数的两项只存一样食物 */
+        food = fresh.find(function (f) { return normName(f.name) === normName(it.name) && f.per_100g.kcal === it.per_100g.kcal; });
+        if (!food) { food = newTextFood(it, note); fresh.push(food); ufAdded++; }
+      }
+      e = buildEntry(food, g + " g", g, ts);
       e.ai = true;
     } else {
       e = {
-        id: newId(), ts: entryTs(), food_id: null, name_raw: it.name,
+        id: newId(), ts: ts || entryTs(), food_id: null, name_raw: it.name,
         portion: g + " g", grams: g, kcal: mealItemKcal(it),
         protein: Math.round(it.per_100g.protein * it.grams / 100 * 10) / 10,
         fat: Math.round(it.per_100g.fat * it.grams / 100 * 10) / 10,

@@ -1,7 +1,7 @@
 import { AI, AI_MODEL_LABEL, AI_REVIEW_LABEL, AI_REVIEW_MODEL, aiKeyNudge, aiReady, caModel, useCA } from "../ai.js";
 import { CA_MODEL_OPTS } from "../lib/chatanywhere.js";
 import { BUILD } from "../build.js";
-import { mergeMissing } from "../lib/backup.js";
+import { dropEdited, mergeMissing } from "../lib/backup.js";
 import { esc, nowTs, todayStr } from "../lib/util.js";
 import { VIEWS, activeTab } from "../main.js";
 import { DB, K, SAFE_KEY, UF_KEY, USER_FOODS, loadArr, persist, reloadDB, setUserFoods, storeBroken } from "../store.js";
@@ -99,7 +99,7 @@ export function importBackup(txt) {
   reloadDB(); setUserFoods(loadArr(UF_KEY));   /* 以存储里最新的为准 */
   var nx = { log: DB.log.slice(), weight: DB.weight.slice(), days: DB.days.slice(), training: DB.training.slice(), uf: USER_FOODS.slice() };
   var c = {
-    log: mergeMissing(nx.log, d.log, function (e) { return e.id || null; }),
+    log: mergeMissing(nx.log, dropEdited(nx.log, d.log), function (e) { return e.id || null; }),
     weight: mergeMissing(nx.weight, d.weight, function (w) { return w.date ? w.date + "|" + w.context : null; }),
     days: mergeMissing(nx.days, d.days, function (x) { return x.date || null; }),
     training: mergeMissing(nx.training, d.training, function (x) { return x.date || null; }),

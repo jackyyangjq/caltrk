@@ -1,9 +1,9 @@
-import { aiBusy, aiEstimateMealText, aiNeedKey, aiPhotoStart, aiReady, aiRunPhotos, saveAiKey } from "./ai.js";
+import { aiBusy, aiEstimateMealText, aiNeedKey, aiPhotoStart, aiReady, aiRunPhotos, aiShot, saveAiKey } from "./ai.js";
 import { GENERIC, loadGeneric } from "./generic.js";
 import { icon } from "./icons.js";
 import { MAX_G, MAX_NAME, todayStr } from "./lib/util.js";
 import { renameByAi, renameOpen, renameSave } from "./rename.js";
-import { MEAL_DRAFT, aiResume, aiSwitch, draftPortion, draftSave, draftUseFood, dropDrafts, mealConfirm, mealDel, mealPickPortion, mealRecalc } from "./results.js";
+import { MEAL_DRAFT, aiResume, aiSwitch, draftPortion, draftSave, draftUseFood, dropDrafts, mealConfirm, mealDel, mealPickPortion, mealRecalc, mealRename } from "./results.js";
 import { lookupBarcode, scanClose, scanLiveStart, scanManualGo, scanPhotoStart, scanSave, scanTorch, scanUseFood, scanWarnRefresh, setScanDraft } from "./scan.js";
 import { addEntry, aiEntryPer100, closeSheet, confirmGuess, deleteEntry, elSheet, guessAmount, openAiEntrySheet, openGuessSheet, openOrphanSheet, openPortionSheet, setGuessAmount, showUndoToast } from "./sheets.js";
 import { REVERT_MIN, setFlash, setViewDate, setViewDateRaw, syncTopbar, viewDate, viewingToday } from "./state.js";
@@ -12,7 +12,7 @@ import { presetOf, setTrainingMin, toggleTraining, trainingKcal, trainingMin, tr
 import { doExport, importInput, renderExport } from "./views/export.js";
 import { openHelp } from "./views/help.js";
 import { libAll, renderLibrary, setLibAll } from "./views/library.js";
-import { dismissBanner, elSearch, histExpanded, initQuick, quickEdit, quickHas, quickSet, refreshQuickToggles, renderAiMod, renderBanner, renderQuickBody, renderToday, renderTodayBottom, searchQuery, setHistExpanded, setQuickEdit, showAllHits } from "./views/today.js";
+import { dismissBanner, elSearch, histExpanded, initQuick, quickEdit, quickHas, quickSet, refreshQuickToggles, renderAiMod, renderBanner, renderQuickBody, renderToday, renderTodayBottom, renderTodayTop, searchQuery, setHistExpanded, setQuickEdit, showAllHits } from "./views/today.js";
 import { renderWeight, saveWeight, setWeightCtx, stepKg } from "./views/weight.js";
 import { setTrendRange } from "./views/weightChart.js";
 import { voiceCancel, voiceStart, voiceStop } from "./voice.js";
@@ -140,6 +140,7 @@ document.addEventListener("click", function (ev) {
     var t = viewDate;
     setDayComplete(t, !dayComplete(t));
     renderBanner();
+    renderTodayTop();      /* 「每周约多少公斤」只在记全了的日子显示 */
     renderTodayBottom();
   }
   else if (act === "toggle-training") {
@@ -191,10 +192,10 @@ document.addEventListener("click", function (ev) {
   else if (act === "scan-save") scanSave();
   else if (act === "scan-use-food") scanUseFood(sheetB.getAttribute("data-bc"), b.getAttribute("data-food"));
   else if (act === "scan-ai-label") {
-    var bcA = sheetB.getAttribute("data-bc");
+    var bcA = sheetB.getAttribute("data-bc"), rej = !!b.getAttribute("data-rejected");
     setScanDraft(null);
     closeSheet();
-    if (!aiBusy) aiPhotoStart({ kind: "package", barcode: bcA });
+    if (!aiBusy) aiPhotoStart({ kind: "package", barcode: bcA, rejected: rej });
   }
   else if (act === "scan-guess") openGuessSheet("", null);
   /* 快速记录选谁（v2.4）：编辑模式开关、加入、移除，以及各处的「快速记录」开关 */
@@ -210,7 +211,7 @@ document.addEventListener("click", function (ev) {
   else if (act === "save-ai-key") saveAiKey();
   else if (act === "ai-photo") { if (!aiReady()) aiNeedKey(); else if (!aiBusy) aiPhotoStart(); }
   else if (act === "ai-text") { if (!aiReady()) aiNeedKey(); else if (!aiBusy) { elSearch.blur(); aiEstimateMealText(searchQuery.trim()); } }
-  else if (act === "ai-force") { closeSheet(); if (!aiReady()) aiNeedKey(); else if (!aiBusy) aiRunPhotos(null); }
+  else if (act === "ai-force") { closeSheet(); if (!aiReady()) aiNeedKey(); else if (!aiBusy && aiShot) { aiShot.rejected = true; aiRunPhotos(null); } }
   else if (act === "ai-switch") aiSwitch(b.getAttribute("data-kind"));
   else if (act === "ai-resume") aiResume();
   else if (act === "rename-open") renameOpen(foodId);
@@ -269,7 +270,8 @@ document.addEventListener("input", function (ev) {
     scanWarnRefresh();
   } else if (t.hasAttribute("data-mname")) {
     var j = parseInt(t.getAttribute("data-mname"), 10);
-    if (MEAL_DRAFT && MEAL_DRAFT.items[j]) MEAL_DRAFT.items[j].name = t.value.slice(0, MAX_NAME);
+    t.classList.remove("bad");
+    mealRename(j, t.value.slice(0, MAX_NAME));
   }
 }, true);
 /* 训练时长滑杆：拖动中只更新文字（避免重建打断手势），松手才落盘重绘 */

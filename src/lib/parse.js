@@ -49,7 +49,8 @@ export function aiParseFood(txt) {
     return x && typeof x.label === "string" && Number(x.grams) > 0 && Number(x.grams) <= 2000;
   }).slice(0, 3).map(function (x) { return { label: String(x.label).slice(0, 12), grams: Math.round(Number(x.grams)) }; }) : [];
   if (!ports.length) ports = [{ label: "100 g", grams: 100 }];
-  var dp = ports.some(function (x) { return x.label === o.default_portion; }) ? o.default_portion : ports[0].label;
+  var want = String(o.default_portion || "").slice(0, 12);   /* 份量名截到 12 个字，默认那个也得一样截，否则对不上 */
+  var dp = ports.some(function (x) { return x.label === want; }) ? want : ports[0].label;
   function optNum(x, lo, hi) { x = Number(x); return (isFinite(x) && x >= lo && x <= hi) ? x : null; }
   return { name: cleanStr(tidyName(o.name), MAX_NAME), zh: cleanStr(o.zh, MAX_NAME), per_100g: { kcal: Math.round(kcal), protein: pr, fat: ft, carb: cb },
            portions: ports, default_portion: dp, note: String(o.note || "").slice(0, 120),

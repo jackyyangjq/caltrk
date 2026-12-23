@@ -49,14 +49,16 @@ export var RENAME_BATCH = 80;
 export function renameByAi() {
   var list = zhNamed().slice(0, RENAME_BATCH);
   if (!list.length) return Promise.resolve();
+  list.forEach(function (x) { x.cus = customName(x.key); });
   var text = "给下面 " + list.length + " 样食物起英文名，按系统要求输出 JSON：\n" + list.map(function (x, i) {
     return (i + 1) + ". " + x.name + (x.kcal ? "（每100克 " + Math.round(x.kcal) + " kcal）" : "");
   }).join("\n");
   return aiChat(AI_SYS_NAMES, [{ type: "text", text: text }], function (txt) {
     var got = aiParseNames(txt), m = {}, n = 0;
     Object.keys(got).forEach(function (i) {
+      /* 等回复的时候他自己改过名的，以他的为准 */
       var x = list[i - 1], v = tidyName(got[i]).slice(0, MAX_NAME).trim();
-      if (x && v && !hasZh(v)) { m[x.key] = v; n++; }
+      if (x && v && !hasZh(v) && customName(x.key) === x.cus) { m[x.key] = v; n++; }
     });
     if (!n) { alert("AI 回复解析失败，名字没有改，过一会儿再试。"); return; }
     setCustomNames(m);

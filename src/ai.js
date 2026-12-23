@@ -6,6 +6,7 @@ import { switchTab } from "./main.js";
 import { openFoodDraft, openMealSheet } from "./results.js";
 import { barcodeLocal, decodeStill, loadZX } from "./scan.js";
 import { openPickerHelpSheet, openPortionSheet, showInfoToast, showPickerHelp } from "./sheets.js";
+import { entryTs } from "./state.js";
 import { loadObj, persist } from "./store.js";
 import { renderExport } from "./views/export.js";
 import { renderAiMod } from "./views/today.js";
@@ -225,6 +226,7 @@ export function aiChat(sys, userContent, onOk, opts) {
     return onOk(res.txt, res);
   }).catch(function (e) {
     alert("AI 识别失败：" + aiErrText(e, secsSince(t0), Anthropic) + "\n" + (opts.failHint || "可以先用「记一条估计」，回头再补。"));
+    if (opts.onFail) opts.onFail();
   }).finally(function () { setAiBusy(null); });
 }
 
@@ -303,10 +305,12 @@ export function webFill(spec, v, via) {
 /* 文字估算；fromVoice=true 时 q 是浏览器语音识别转出来的文字（voice.js），确认面板里显示「听到的是」 */
 export function aiEstimateMealText(q, fromVoice) {
   if (!q) { alert("先在搜索框里写吃了什么（比如：鱼香肉丝盖饭+一罐可乐）。"); return; }
+  var ts = entryTs();   /* 记到说这句话的那时，不管结果隔多久才存 */
   var text = fromVoice ? "这一餐是（语音转写，可能有同音错字）：" + q + "。按系统要求输出 JSON。" : "这一餐是：" + q + "。按系统要求输出 JSON。";
   aiChat(AI_SYS_MEAL, [{ type: "text", text: text }], function (txt) {
     var meal = aiParseMeal(txt);
     if (!meal) { alert(fromVoice ? "AI 没听明白，换个说法再试，或者用文字描述。" : "AI 回复解析失败，描述再具体一点试试。"); return; }
+    meal.ts = ts;
     meal.src = "text";   /* 文字和语音估算的每一项确认后都存进「我的食物」 */
     if (fromVoice) meal.heard = q.slice(0, 120);
     openMealSheet(meal);
@@ -318,7 +322,7 @@ export function aiEstimateMealText(q, fromVoice) {
      不认识的码     → 记下来，存这样食物时一起存，下次扫直接出；没读全时也先按它查；
    → 一次请求让 AI 判断是包装食品还是一餐并识别 → 结果面板（results.js）里确认。
    aiShot 留着这次的照片：他点「不对，这是一餐／包装食品」时按他说的重认，不用重拍。 */
-export var aiShot = null;       /* { urls: [dataURL…], barcode } */
+export var aiShot = null;       /* { urls: [dataURL…], barcode, ts: 选照片的时刻, rejected: 他说过这个条形码查到的数不对 } */
 export function setAiShot(v) { aiShot = v; }
 var shotOpts = {};              /* 这次选照片是从哪进来的：{ kind, barcode }（扫码查不到转过来时已经知道是包装食品和它的条形码） */
 export var aiInput = document.createElement("input");
@@ -372,6 +376,7 @@ aiInput.addEventListener("change", function () {
   var files = Array.prototype.slice.call(aiInput.files || []), opts = shotOpts;
   if (!files.length) { showPickerHelp(); return; }
   if (aiBusy) return;
+  var ts = entryTs();
   var extra = files.length - MAX_PHOTOS;
   files = files.slice(0, MAX_PHOTOS);
   setAiBusy("正在读照片…");
@@ -386,12 +391,12 @@ aiInput.addEventListener("change", function () {
     }
     if (got.length < files.length) showInfoToast(files.length + " 张里有 " + (files.length - got.length) + " 张没读出来，用剩下的 " + got.length + " 张识别", null, 6000);
     else if (extra > 0) showInfoToast("一次最多认 " + MAX_PHOTOS + " 张，多出的 " + extra + " 张没用上", null, 6000);
-    aiShot = { urls: got.map(function (x) { return x.url; }), barcode: opts.barcode || null };
+    aiShot = { urls: got.map(function (x) { return x.url; }), barcode: opts.barcode || null, ts: ts, rejected: !!opts.rejected };
     if (opts.kind || opts.barcode) { aiRunPhotos(opts.kind || null, true); return; }
     return photoBarcode(got.map(function (x) { return x.img; })).then(function (code) {
       aiShot.barcode = code;
       var mine = code ? barcodeLocal(code) : null;
-      if (mine) { setAiBusy(null); openPortionSheet(mine, null, true); return; }
+      if (mine) { setAiBusy(null); openPortionSheet(mine, null, got.length, ts); return; }
       aiRunPhotos(null, true);
     });
   }).catch(function (e) { setAiBusy(null); alert("照片处理出错：" + (e && e.message ? e.message : e)); });
@@ -405,20 +410,23 @@ export function aiRunPhotos(kind, cont) {
     : kind === "meal" ? "估算这一餐（" + n + " 张照片为同一餐）" : "识别照片里的食物（共 " + n + " 张）") + "，按系统要求输出 JSON。" });
   var sys = kind === "package" ? AI_SYS_LABEL : kind === "meal" ? AI_SYS_MEAL : AI_SYS_PHOTO;
   var schema = kind === "package" ? SCHEMA_LABEL : kind === "meal" ? SCHEMA_MEAL : SCHEMA_PHOTO;
-  var barcode = aiShot.barcode;
+  var shot = aiShot;
+  function again() { showInfoToast("照片还在，不用重拍", { label: "再试一次", run: function () { if (!aiBusy) { aiShot = shot; aiRunPhotos(kind); } } }, 15000); }
   aiChat(sys, content, function (txt, res) {
     var r = aiParsePhoto(txt);
     if (r && kind && r.kind !== kind) r = null;
-    if (!r) { alert("AI 回复解析失败，换张更清楚的照片试试。"); return; }
-    if (r.kind === "meal") { r.meal.src = "photo"; r.meal.shot = aiShot; openMealSheet(r.meal); return; }
-    return readPackage(r.food, content, res, barcode);
-  }, { schema: schema, effort: AI_EFFORT.photo, cont: cont });
+    if (!r) { alert("AI 回复解析失败，再试一次，或者换张更清楚的照片。"); again(); return; }
+    if (r.kind === "meal") { r.meal.src = "photo"; r.meal.shot = shot; r.meal.ts = shot.ts; openMealSheet(r.meal); return; }
+    return readPackage(r.food, content, res, shot);
+  }, { schema: schema, effort: AI_EFFORT.photo, cont: cont, onFail: again });
 }
 /* 包装食品：没读全或读数自相矛盾 → 先上网补，再（可选）复核 → 结果面板 */
-function readPackage(spec, content, res, barcode) {
-  var v = validateFoodSpec(spec);
+function readPackage(spec, content, res, shot) {
+  var v = validateFoodSpec(spec), barcode = shot.barcode;
   if (barcode) spec.barcode = barcode;   /* 手机上从照片读出来的（或扫过的）比模型读的可靠 */
-  function show() { openFoodDraft(spec, v.warns, v.oks, barcode); }
+  /* 他刚说过这个码查到的数不对：别再拿同一份数据来补；四个数一个都没读到时例外，那是唯一的来源 */
+  if (shot.rejected && spec.unread.length < 4) spec.barcode = null;
+  function show() { openFoodDraft(spec, v.warns, v.oks, barcode, shot); }
   return webFill(spec, v, res.via).then(function () {
     if (AI.model2 !== AI_REVIEW_MODEL) { show(); return; }
     /* 复核用的是 Claude Opus：这次走的是 ChatAnywhere（Claude 没额度或选了它）就不复核，免得再报一次错 */

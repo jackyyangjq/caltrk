@@ -1,5 +1,5 @@
-import { MAX_G, MAX_KCAL, MAX_NAME, esc, kcalOf, newId, protOf } from "./lib/util.js";
-import { entryTs, setFlash } from "./state.js";
+import { MAX_G, MAX_KCAL, MAX_NAME, dayLabel, esc, kcalOf, newId, protOf, todayStr } from "./lib/util.js";
+import { entryTs, setFlash, viewDate } from "./state.js";
 import { icon } from "./icons.js";
 import { DB, K, entryName, foodById, USER_FOODS, lastGramsOf, persist, rawName } from "./store.js";
 import { clearSearch, quickToggleBtn, renderToday } from "./views/today.js";
@@ -13,8 +13,18 @@ export function vvFit() {
   if (!window.visualViewport) return;
   var lift = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
   elSheet.style.marginBottom = lift ? lift + "px" : "";
+  /* 键盘占掉下半屏时面板在剩下的高度里滚动，输入框不会被顶出屏幕上方（v2.8） */
+  elSheet.style.maxHeight = lift ? window.visualViewport.height + "px" : "";
+}
+/* 这个面板里记的东西算在哪个时刻：AI 结果隔了一阵才存，要记回拍照那天（null = 现在） */
+var sheetTs = null;
+/* 不是记到「今天、也正是现在看着的这天」时，说清楚会记到哪天 */
+export function tsNote(ts) {
+  var d = ts ? ts.slice(0, 10) : null;
+  return d && (d !== todayStr() || d !== viewDate) ? '<div class="note ts-note">记到 <b>' + dayLabel(d) + " " + ts.slice(11, 16) + '</b>（拍照或描述的那时）</div>' : "";
 }
 export function openSheet(html) {
+  sheetTs = null;
   if (sheetClearTimer) { clearTimeout(sheetClearTimer); sheetClearTimer = null; }
   elSheet.innerHTML = html;
   elBackdrop.classList.add("on");
@@ -23,7 +33,8 @@ export function openSheet(html) {
 export function closeSheet() {
   elBackdrop.classList.remove("on");
   if (window.visualViewport) window.visualViewport.removeEventListener("resize", vvFit);
-  elSheet.style.marginBottom = "";
+  elSheet.style.marginBottom = ""; elSheet.style.maxHeight = "";
+  sheetTs = null;
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   sheetClearTimer = setTimeout(function () {
     if (!elBackdrop.classList.contains("on")) elSheet.innerHTML = "";
@@ -33,8 +44,9 @@ export function closeSheet() {
 elBackdrop.addEventListener("click", function (ev) { if (ev.target === elBackdrop) closeSheet(); });
 
 /* 份量面板：预设份量 + 「上次克数」+ 内联克数输入（厨房秤主路径），单层无跳转。
-   fromPhoto：「AI 记录」的照片里认出了存过的条形码，直接开这条、没调用 AI；给一个让 AI 重认的退路 */
-export function openPortionSheet(foodId, replaceId, fromPhoto) {
+   fromPhoto：「AI 记录」的照片里认出了存过的条形码，直接开这条、没调用 AI；值是照片张数，给一个让 AI 重认的退路。
+   ts：记到哪个时刻（AI 结果隔了一阵才存时用），不给就是现在 */
+export function openPortionSheet(foodId, replaceId, fromPhoto, ts) {
   var f = foodById(foodId);
   if (!f) return;
   var meta = "每 100 g：" + f.per_100g.kcal + " kcal · 蛋白 " + f.per_100g.protein +
@@ -55,7 +67,10 @@ export function openPortionSheet(foodId, replaceId, fromPhoto) {
   openSheet(
     '<div class="sheet-h"><div class="nm-row" id="nm-row"><div class="nm">' + esc(f.name) + '</div><button class="nm-edit" data-act="rename-open" aria-label="改名字">' + icon("edit") + '</button></div><div class="meta">' + meta + '</div></div>' +
     '<div class="sheet-b" data-food="' + f.id + '" data-replace="' + (replaceId || "") + '">' +
-      (fromPhoto ? '<div class="note">照片里的条形码是你存过的这样东西，直接打开了，没有调用 AI。<button class="lnk" data-act="ai-force">不是它，或者数不对：让 AI 认</button></div>' : '') +
+      (fromPhoto > 1 ? '<div class="note">' + fromPhoto + ' 张照片里认出一样你存过的东西，只打开了它，没有调用 AI。</div>' +
+        '<button class="btn" data-act="ai-force">还有别的东西，或者数不对：让 AI 认全部照片</button>'
+        : fromPhoto ? '<div class="note">照片里的条形码是你存过的这样东西，直接打开了，没有调用 AI。<button class="lnk" data-act="ai-force">不是它、数不对，或者还有别的：让 AI 认</button></div>' : '') +
+      tsNote(ts) +
       '<div class="mod-title">选份量</div>' +
       '<div class="portions">' + rows.join("") + '</div>' +
       '<div class="field"><label>或输克数（厨房秤读数）</label>' +
@@ -70,6 +85,7 @@ export function openPortionSheet(foodId, replaceId, fromPhoto) {
       (!replaceId && USER_FOODS.some(function (x) { return x.id === f.id; }) ? '<button class="btn danger" data-act="del-userfood" data-food="' + f.id + '">从我的食物里删除</button>' : '') +
       (replaceId ? '<button class="btn danger" data-act="delete-entry">删除这条记录</button>' : '') +
     '</div>');
+  sheetTs = ts || null;
   var gi = document.getElementById("in-grams");
   gi.addEventListener("input", function () {
     var g = parseFloat(gi.value);
@@ -96,10 +112,10 @@ export function openOrphanSheet(entry, id) {
     '</div>');
 }
 
-export function buildEntry(f, portionLabel, grams) {
+export function buildEntry(f, portionLabel, grams, ts) {
   return {
     id: newId(),
-    ts: entryTs(), food_id: f.id, name: f.name, portion: portionLabel,
+    ts: ts || entryTs(), food_id: f.id, name: f.name, portion: portionLabel,
     grams: grams, kcal: kcalOf(f, grams), protein: protOf(f, grams),
     fat: Math.round(f.per_100g.fat * grams / 100 * 10) / 10,
     carb: Math.round(f.per_100g.carb * grams / 100 * 10) / 10,
@@ -107,13 +123,18 @@ export function buildEntry(f, portionLabel, grams) {
   };
 }
 
-export function addEntry(foodId, portionLabel, grams, replaceId) {
+export function addEntry(foodId, portionLabel, grams, replaceId, ts) {
   var f = foodById(foodId);
   if (!f || !(grams > 0) || grams > MAX_G) return null;
-  var entry = buildEntry(f, portionLabel, grams);
+  var entry = buildEntry(f, portionLabel, grams, ts || sheetTs);
   if (replaceId) {
     var idx = DB.log.findIndex(function (e) { return e.id === replaceId; });
-    if (idx >= 0) { entry.ts = DB.log[idx].ts; DB.log[idx] = entry; }
+    if (idx >= 0) {
+      entry.ts = DB.log[idx].ts;
+      /* 改过的记录换了新 id，记下原来的：导入改之前的备份时，不把旧的那条又加回来（否则记重） */
+      entry.was = (DB.log[idx].was || []).concat(replaceId);
+      DB.log[idx] = entry;
+    }
     else DB.log.push(entry);
   } else {
     DB.log.push(entry);
@@ -163,7 +184,9 @@ export function confirmGuess(editId) {
   if (editId) {
     var idx = DB.log.findIndex(function (e) { return e.id === editId; });
     if (idx >= 0) {
-      DB.log[idx].name_raw = name; DB.log[idx].kcal = kcal; DB.log[idx].amount_note = guessAmount;
+      /* 名字没动就不写：框里显示的是英文名，写回去会盖掉他原来写的 */
+      if (name !== rawName(DB.log[idx].name_raw)) DB.log[idx].name_raw = name;
+      DB.log[idx].kcal = kcal; DB.log[idx].amount_note = guessAmount;
       setFlash(editId);
     }
   } else {
@@ -195,12 +218,14 @@ export function dismissToast() {
   if (toastEl && toastEl.parentNode) toastEl.parentNode.removeChild(toastEl);
   toastEl = null;
 }
+/* 记到的不是正看着的那天，就在提示里写明日期 */
+function toDay(e) { var d = e.ts.slice(0, 10); return d === viewDate ? "已记" : "已记到 " + dayLabel(d); }
 export function showUndoToast(entry) {
   dismissToast();
   toastEl = document.createElement("div");
   toastEl.className = "toast";
   toastEl.innerHTML =
-    '<span class="msg">已记：' + esc(entry.name) + ' <b>' + entry.kcal + '</b> kcal</span>' +
+    '<span class="msg"><span class="t">' + toDay(entry) + '：' + esc(entry.name) + '</span><b>' + entry.kcal + '</b> kcal</span>' +
     '<button data-toast="undo">撤销</button>' +
     '<button data-toast="edit">改份量</button>';
   toastEl.addEventListener("click", function (ev) {
@@ -259,7 +284,7 @@ export function showUndoToastMulti(entries, label) {
   var sum = entries.reduce(function (a, e) { return a + (e.kcal || 0); }, 0);
   toastEl = document.createElement("div");
   toastEl.className = "toast";
-  toastEl.innerHTML = '<span class="msg">已记 ' + esc(label) + '（' + entries.length + ' 项）<b>' + sum + '</b> kcal</span>' +
+  toastEl.innerHTML = '<span class="msg"><span class="t">' + toDay(entries[0]) + ' ' + esc(label) + '（' + entries.length + ' 项）</span><b>' + sum + '</b> kcal</span>' +
     '<button data-toast="undo">撤销</button>';
   toastEl.addEventListener("click", function (ev) {
     if (!ev.target.closest("[data-toast]")) return;
